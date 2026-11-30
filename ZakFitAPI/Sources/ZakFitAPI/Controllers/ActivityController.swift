@@ -15,6 +15,12 @@ struct ActivityController: RouteCollection {
         
         activities.get(use: list)
         activities.post(use: create)
+        
+        activities.group(":activityID") { activity in
+            activity.get(use: find)
+            activity.put(use: update)
+            activity.delete(use: delete)
+        }
     }
     
     /// GET /activities?typeID=&minDuration=&from=&to=&sort=&order=
@@ -99,6 +105,46 @@ struct ActivityController: RouteCollection {
         return try await created.toDTO().encodeResponse(status: .created, for: req)
     }
     
+    /// GET /activities/:activityID
+    @Sendable
+    func find(req: Request) async throws -> ActivityDTO {
+        let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)
+        let activity = try await loadActivity(id: activityID(from: req), userID: user.requireID(), on: req.db)
+        
+        return try activity.toDTO()
+    }
+    
+    /// PUT /activities/:activityID
+    @Sendable
+    func update(req: Request) async throws -> ActivityDTO {
+        try UpdateActivityDTO.validate(content: req)
+        let dto = try req.content.decode(UpdateActivityDTO.self)
+        
+        let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)
+        let userID = try user.requireID()
+        let activity = try await loadActivity(id: activityID(from: req), userID: userID, on: req.db)
+        try await checkActivityType(dto.activityTypeID, on: req.db)
+        
+        activity.$activityType.id = dto.activityTypeID
+        activity.durationMin = dto.durationMin
+        activity.caloriesBurned = dto.caloriesBurned
+        activity.performedAt = dto.performedAt
+        try await activity.save(on: req.db)
+
+        let updated = try await loadActivity(id: activity.requireID(), userID: userID, on: req.db)
+        return try updated.toDTO()
+    }
+    
+    /// DELETE /activities/:activityID
+    @Sendable
+    func delete(req: Request) async throws -> HTTPStatus {
+        let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)
+        let activity = try await loadActivity(id: activityID(from: req), userID: user.requireID(), on: req.db)
+        
+        try await activity.delete(on: req.db)
+        return .noContent
+    }
+    
     /// Séance de l'utilisateur avec son type et sa catégorie
     private func loadActivity(id: UUID, userID: UUID, on db: any Database) async throws -> Activity {
         let activity = try await Activity.query(on: db)
@@ -117,5 +163,12 @@ struct ActivityController: RouteCollection {
         guard try await ActivityType.find(id, on: db) != nil else {
             throw Abort(.badRequest, reason: "Unknown activity type")
         }
+    }
+    
+    private func activityID(from req: Request) throws -> UUID {
+        guard let id = req.parameters.get("activityID", as: UUID.self) else {
+            throw Abort(.badRequest, reason: "Invalid activity ID")
+        }
+        return id
     }
 }

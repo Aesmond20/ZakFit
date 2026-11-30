@@ -217,4 +217,181 @@ struct ActivityControllerTests {
             })
         }
     }
+    
+    // MARK: - GET /activities/:activityID
+    private func runBody() throws -> CreateActivityDTO {
+        CreateActivityDTO(activityTypeID: runningID, durationMin: 30, caloriesBurned: 250,
+                          performedAt: try date("2026-11-30T17:00:00Z"))
+    }
+    
+    @Test("200 puis 404 : une séance n'est visible que par son propriétaire")
+    func findIsLimitedToOwner() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+            let activity = try await createActivity(try runBody(), token: token, app: app)
+            
+            try await app.testing().test(.GET, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async throws in
+                #expect(res.status == .ok)
+                let found = try res.content.decode(ActivityDTO.self)
+                #expect(found.id == activity.id)
+                #expect(found.type.name == "Course à pied")
+            })
+            
+            let hugoToken = try await loginToken(email: "hugo.bernard@email.fr", app: app)
+            try await app.testing().test(.GET, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: hugoToken)
+            }, afterResponse: { res async in
+                #expect(res.status == .notFound)
+            })
+            
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
+    
+    @Test("400 : id qui n'est pas un UUID")
+    func findRejectsInvalidID() async throws {
+        try await withTestApp { app in
+            let token = try await loginToken(email: "hugo.bernard@email.fr", app: app)
+            
+            try await app.testing().test(.GET, "activities/abc", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async in
+                #expect(res.status == .badRequest)
+                #expect(res.body.string.contains("Invalid activity ID"))
+            })
+        }
+    }
+    
+    // MARK: - PUT /activities/:activityID
+    private func yogaBody() throws -> UpdateActivityDTO {
+        UpdateActivityDTO(activityTypeID: yogaID, durationMin: 50, caloriesBurned: nil,
+                          performedAt: try date("2026-11-30T19:00:00Z"))
+    }
+    
+    @Test("200 : remplace le type, la durée, les calories et l'heure")
+    func updateReplacesActivity() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+            let activity = try await createActivity(try runBody(), token: token, app: app)
+            
+            try await app.testing().test(.PUT, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                try req.content.encode(try yogaBody())
+            }, afterResponse: { res async throws in
+                #expect(res.status == .ok)
+                let updated = try res.content.decode(ActivityDTO.self)
+                #expect(updated.id == activity.id)
+                #expect(updated.type.name == "Yoga")
+                #expect(updated.type.category == "Yoga")
+                #expect(updated.durationMin == 50)
+                #expect(updated.caloriesBurned == nil)
+            })
+            
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
+    
+    @Test("400 : modification avec un type inconnu")
+    func updateRejectsUnknownType() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+            let activity = try await createActivity(try runBody(), token: token, app: app)
+            
+            let unknownID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+            let body = UpdateActivityDTO(activityTypeID: unknownID, durationMin: 30, caloriesBurned: nil, performedAt: Date())
+            try await app.testing().test(.PUT, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                try req.content.encode(body)
+            }, afterResponse: { res async in
+                #expect(res.status == .badRequest)
+                #expect(res.body.string.contains("Unknown activity type"))
+            })
+            
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
+    
+    @Test("404 : impossible de modifier la séance d'un autre utilisateur")
+    func updateIsLimitedToOwner() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+            let activity = try await createActivity(try runBody(), token: token, app: app)
+            
+            let hugoToken = try await loginToken(email: "hugo.bernard@email.fr", app: app)
+            try await app.testing().test(.PUT, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: hugoToken)
+                try req.content.encode(try yogaBody())
+            }, afterResponse: { res async in
+                #expect(res.status == .notFound)
+            })
+            
+            try await app.testing().test(.GET, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async throws in
+                let found = try res.content.decode(ActivityDTO.self)
+                #expect(found.type.name == "Course à pied")
+                #expect(found.caloriesBurned == 250)
+            })
+            
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
+    
+    // MARK: - DELETE /activities/:activityID
+    @Test("204 puis 404 : la séance supprimée n'existe plus")
+    func deleteRemovesActivity() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+            let activity = try await createActivity(try runBody(), token: token, app: app)
+            
+            try await app.testing().test(.DELETE, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async in
+                #expect(res.status == .noContent)
+            })
+            
+            try await app.testing().test(.GET, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async in
+                #expect(res.status == .notFound)
+            })
+            
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
+    
+    @Test("404 : impossible de supprimer la séance d'un autre utilisateur")
+    func deleteIsLimitedToOwner() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+            let activity = try await createActivity(try runBody(), token: token, app: app)
+            
+            let hugoToken = try await loginToken(email: "hugo.bernard@email.fr", app: app)
+            try await app.testing().test(.DELETE, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: hugoToken)
+            }, afterResponse: { res async in
+                #expect(res.status == .notFound)
+            })
+            
+            try await app.testing().test(.GET, "activities/\(activity.id)", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async in
+                #expect(res.status == .ok)
+            })
+            
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
+    
+    @Test("401 : suppression sans token")
+    func deleteRejectsMissingToken() async throws {
+        try await withTestApp { app in
+            try await app.testing().test(.DELETE, "activities/11111111-1111-1111-1111-111111111111", beforeRequest: { _ in
+            }, afterResponse: { res async in
+                #expect(res.status == .unauthorized)
+            })
+        }
+    }
 }
