@@ -48,3 +48,16 @@ final class Activity: Model, @unchecked Sendable {
         self.$activityType.id = activityTypeID
     }
 }
+
+// MARK: - Conversion
+extension Activity {
+    func toDTO() throws -> ActivityDTO {
+        ActivityDTO(
+            id: try requireID(),
+            type: try activityType.toDTO(),
+            durationMin: durationMin,
+            caloriesBurned: caloriesBurned,
+            performedAt: performedAt
+        )
+    }
+}
