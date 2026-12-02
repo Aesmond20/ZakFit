@@ -66,15 +66,37 @@ struct UserController: RouteCollection {
         user.sex = dto.sex
         user.heightCm = dto.heightCm
         user.weightKg = dto.weightKg
+        user.healthGoal = dto.healthGoal
+        
         if let password = dto.password {
             user.passwordHash = try await req.password.async.hash(password)
         }
         try await user.save(on: req.db)
-        
+        try await refreshAutomaticGoal(for: user, userID: userID, on: req.db)
         try await user.$dietaryPreferences.detachAll(on: req.db)
         try await user.$dietaryPreferences.attach(preferences, on: req.db)
         try await user.$dietaryPreferences.load(on: req.db)
         
         return try user.toDTO()
     }
+}
+
+private func refreshAutomaticGoal(for user: User, userID: UUID, on db: any Database) async throws {
+    let goal = try await Goal.query(on: db)
+        .filter(\.$user.$id == userID)
+        .filter(\.$calorieMode == .automatic)
+        .first()
+    guard let goal,
+          let activityLevel = goal.activityLevel,
+          let bmr = CalorieCalculator.bmr(for: user)
+    else { return }
+    
+    let dailyCalories = CalorieCalculator.dailyCalories(
+        bmr: bmr,
+        activityLevel: activityLevel
+    )
+    guard (1000...6000).contains(dailyCalories) else { return }
+    
+    goal.dailyCalories = dailyCalories
+    try await goal.save(on: db)
 }

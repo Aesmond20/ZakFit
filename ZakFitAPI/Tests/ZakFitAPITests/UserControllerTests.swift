@@ -133,6 +133,31 @@ struct UserControllerTests {
             try await deleteTestUser(email: email, on: app.db)
         }
     }
+    
+    @Test("200 : enregistre l'objectif santé")
+    func updateSavesHealthGoal() async throws {
+        try await withTestApp { app in
+            let (token, email) = try await registerTestUser(app: app)
+
+            try await app.testing().test(.PUT, "users/me", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                try req.content.encode(makeUpdateBody(email: email))
+            }, afterResponse: { res async throws in
+                #expect(res.status == .ok)
+                let user = try res.content.decode(UserDTO.self)
+                #expect(user.healthGoal == .maintain)
+            })
+
+            try await app.testing().test(.GET, "users/me", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async throws in
+                let user = try res.content.decode(UserDTO.self)
+                #expect(user.healthGoal == .maintain)
+            })
+
+            try await deleteTestUser(email: email, on: app.db)
+        }
+    }
 
     @Test("409 : email déjà utilisé par un autre compte")
     func updateRejectsEmailOfOtherUser() async throws {

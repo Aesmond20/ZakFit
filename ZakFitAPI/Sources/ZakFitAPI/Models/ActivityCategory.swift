@@ -25,3 +25,12 @@ final class ActivityCategory: Model, @unchecked Sendable {
         self.name = name
     }
 }
+
+extension ActivityCategory {
+    func toDTO() throws -> ActivityCategoryDTO {
+        ActivityCategoryDTO(
+            id: try requireID(),
+            name: name
+        )
+    }
+}

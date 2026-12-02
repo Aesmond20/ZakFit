@@ -16,4 +16,5 @@ func routes(_ app: Application) throws {
     try protected.register(collection: MealController())
     try protected.register(collection: ActivityTypeController())
     try protected.register(collection: ActivityController())
+    try protected.register(collection: GoalController())
 }
