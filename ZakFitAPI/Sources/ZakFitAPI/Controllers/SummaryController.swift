@@ -9,12 +9,13 @@ import Fluent
 import SQLKit
 import Vapor
 
-/// Routes des résumés du jour et de la semaine
+/// Résumés du jour, de la semaine et de l'historique
 struct SummaryController: RouteCollection {
     func boot(routes: any RoutesBuilder) throws {
         let summary = routes.grouped("summary")
         summary.get("day", use: day)
         summary.get("week", use: week)
+        summary.get("history", use: history)
     }
 
     /// GET /summary/day?date=2026-11-23
@@ -24,19 +25,28 @@ struct SummaryController: RouteCollection {
         let userID = try user.requireID()
         let day = req.query[String.self, at: "date"] ?? ParisCalendar.today()
         let range = try ParisCalendar.dayRange(for: day)
+        let weekDays = try ParisCalendar.days(endingOn: day, count: 7)
+        let weekStart = try ParisCalendar.dayRange(for: weekDays.first ?? day).start
+        let weekRange = (start: weekStart, end: range.end)
         let sql = try sqlDatabase(req)
 
         let nutrition = try await nutritionTotals(userID: userID, range: range, on: sql)
         let activity = try await activityTotals(userID: userID, range: range, on: sql)
-        let goal = try await Goal.query(on: req.db)
-            .filter(\.$user.$id == userID)
-            .first()
+        let weekActivity = try await activityTotals(userID: userID, range: weekRange, on: sql)
+        let goal = try await findGoal(userID: userID, on: req.db)
 
         let consumed = nutrition.totals.rounded()
         let target = goal.map { goal in
             NutritionDTO(kcal: Double(goal.dailyCalories), protein: Double(goal.proteinG),
                          carbs: Double(goal.carbsG), fat: Double(goal.fatG))
         }
+        let messages = MessageBuilder.messages(
+            consumedKcal: Int(consumed.kcal),
+            mealCount: nutrition.mealCount,
+            todayActivity: activity,
+            weekActivity: weekActivity,
+            target: weeklyTarget(goal)
+        )
 
         return DaySummaryDTO(
             date: day,
@@ -44,7 +54,9 @@ struct SummaryController: RouteCollection {
             consumed: consumed,
             target: target,
             remainingKcal: goal.map { $0.dailyCalories - Int(consumed.kcal) },
-            activity: activity
+            activity: activity,
+            weekActivity: weekActivity,
+            messages: messages
         )
     }
 
@@ -55,32 +67,69 @@ struct SummaryController: RouteCollection {
         let userID = try user.requireID()
         let lastDay = req.query[String.self, at: "date"] ?? ParisCalendar.today()
         let dayList = try ParisCalendar.days(endingOn: lastDay, count: 7)
-        let sql = try sqlDatabase(req)
 
-        var days: [DayTotalsDTO] = []
-        for day in dayList {
-            let range = try ParisCalendar.dayRange(for: day)
-            let nutrition = try await nutritionTotals(userID: userID, range: range, on: sql)
-            let activity = try await activityTotals(userID: userID, range: range, on: sql)
-            days.append(DayTotalsDTO(date: day,
-                                     kcalConsumed: Int(nutrition.totals.kcal.rounded()),
-                                     activity: activity))
-        }
-
-        let goal = try await Goal.query(on: req.db)
-            .filter(\.$user.$id == userID)
-            .first()
+        let days = try await dayTotals(dayList, userID: userID, on: sqlDatabase(req))
+        let goal = try await findGoal(userID: userID, on: req.db)
 
         return WeekSummaryDTO(
             from: dayList.first ?? lastDay,
             to: lastDay,
             days: days,
             activity: days.reduce(ActivityTotalsDTO.zero) { $0 + $1.activity },
-            target: goal.map { goal in
-                WeeklyTargetDTO(dailyCalories: goal.dailyCalories, sessions: goal.weeklySessions,
-                                caloriesBurned: goal.weeklyCaloriesBurned, activeMinutes: goal.weeklyActiveMinutes)
-            }
+            target: weeklyTarget(goal)
         )
+    }
+
+    /// GET /summary/history?from=2026-11-01&to=2026-11-30 
+    @Sendable
+    func history(req: Request) async throws -> HistoryDTO {
+        let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)
+        let userID = try user.requireID()
+        guard let from = req.query[String.self, at: "from"],
+              let to = req.query[String.self, at: "to"]
+        else {
+            throw Abort(.badRequest, reason: "from and to are required (YYYY-MM-DD)")
+        }
+        let dayList = try ParisCalendar.days(from: from, to: to)
+
+        let days = try await dayTotals(dayList, userID: userID, on: sqlDatabase(req))
+
+        return HistoryDTO(
+            from: from,
+            to: to,
+            days: days,
+            mealCount: days.reduce(0) { $0 + $1.mealCount },
+            kcalConsumed: days.reduce(0) { $0 + $1.kcalConsumed },
+            activity: days.reduce(ActivityTotalsDTO.zero) { $0 + $1.activity }
+        )
+    }
+
+    /// Un total par jour
+    private func dayTotals(_ dayList: [String], userID: UUID, on sql: any SQLDatabase) async throws -> [DayTotalsDTO] {
+        var days: [DayTotalsDTO] = []
+        for day in dayList {
+            let range = try ParisCalendar.dayRange(for: day)
+            let nutrition = try await nutritionTotals(userID: userID, range: range, on: sql)
+            let activity = try await activityTotals(userID: userID, range: range, on: sql)
+            days.append(DayTotalsDTO(date: day,
+                                     mealCount: nutrition.mealCount,
+                                     kcalConsumed: Int(nutrition.totals.kcal.rounded()),
+                                     activity: activity))
+        }
+        return days
+    }
+
+    private func findGoal(userID: UUID, on db: any Database) async throws -> Goal? {
+        try await Goal.query(on: db)
+            .filter(\.$user.$id == userID)
+            .first()
+    }
+
+    private func weeklyTarget(_ goal: Goal?) -> WeeklyTargetDTO? {
+        goal.map { goal in
+            WeeklyTargetDTO(dailyCalories: goal.dailyCalories, sessions: goal.weeklySessions,
+                            caloriesBurned: goal.weeklyCaloriesBurned, activeMinutes: goal.weeklyActiveMinutes)
+        }
     }
 
     // MARK: - Requêtes SQL en dur

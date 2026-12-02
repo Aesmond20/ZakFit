@@ -15,4 +15,6 @@ struct DaySummaryDTO: Content {
     let target: NutritionDTO?
     let remainingKcal: Int?
     let activity: ActivityTotalsDTO
+    let weekActivity: ActivityTotalsDTO
+    let messages: [MessageDTO]
 }

@@ -39,6 +39,11 @@ struct SummaryControllerTests {
             #expect(summary.target?.kcal == 2140)
             #expect(summary.remainingKcal == 660)
             #expect(summary.activity == ActivityTotalsDTO(sessions: 1, activeMinutes: 45, caloriesBurned: 312))
+            #expect(summary.weekActivity == ActivityTotalsDTO(sessions: 3, activeMinutes: 145, caloriesBurned: 860))
+            #expect(summary.messages.map(\.text) == [
+                "Il te reste 660 kcal pour atteindre ton objectif du jour.",
+                "Tu es à 80 % de ton objectif d'activité de la semaine, encore un effort !"
+            ])
         }
     }
 
@@ -52,6 +57,7 @@ struct SummaryControllerTests {
             #expect(summary.activity == .zero)
             #expect(summary.target == nil)
             #expect(summary.remainingKcal == nil)
+            #expect(summary.messages.map(\.kind) == [.reminder])
 
             try await deleteTestUser(email: email, on: app.db)
         }
@@ -102,6 +108,40 @@ struct SummaryControllerTests {
             }, afterResponse: { res async in
                 #expect(res.status == .unauthorized)
             })
+        }
+    }
+    
+    @Test("200 : historique du mois de novembre d'Ambre")
+    func historyReturnsMonth() async throws {
+        try await withTestApp { app in
+            let token = try await loginToken(email: "ambre@email.fr", app: app)
+            let history = try await getSummary("summary/history?from=2026-11-01&to=2026-11-30",
+                                               as: HistoryDTO.self, token: token, app: app)
+            #expect(history.days.count == 30)
+            #expect(history.days.first?.mealCount == 0)
+            #expect(history.mealCount == 54)
+            #expect(history.kcalConsumed == 27820)
+            #expect(history.activity == ActivityTotalsDTO(sessions: 8, activeMinutes: 355, caloriesBurned: 1650))
+        }
+    }
+
+    @Test("400 : historique avec une période inversée, trop longue ou sans dates")
+    func historyRejectsInvalidPeriods() async throws {
+        try await withTestApp { app in
+            let token = try await loginToken(email: "ambre@email.fr", app: app)
+            let cases = [
+                ("summary/history?from=2026-11-30&to=2026-11-01", "from must be on or before to"),
+                ("summary/history?from=2026-01-01&to=2026-12-31", "cannot exceed 92 days"),
+                ("summary/history", "from and to are required")
+            ]
+            for (path, reason) in cases {
+                try await app.testing().test(.GET, path, beforeRequest: { req in
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                }, afterResponse: { res async in
+                    #expect(res.status == .badRequest)
+                    #expect(res.body.string.contains(reason))
+                })
+            }
         }
     }
 }

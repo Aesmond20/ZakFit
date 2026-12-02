@@ -47,4 +47,27 @@ enum ParisCalendar {
             calendar.date(byAdding: .day, value: -offset, to: lastDay).map { formatter.string(from: $0) }
         }
     }
+
+    static func days(from: String, to: String) throws -> [String] {
+        let first = try dayRange(for: from).start
+        let last = try dayRange(for: to).start
+        guard first <= last else {
+            throw Abort(.badRequest, reason: "from must be on or before to")
+        }
+
+        let formatter = dayFormatter()
+        var days: [String] = []
+        var current = first
+        while current <= last {
+            guard days.count < 92 else {
+                throw Abort(.badRequest, reason: "The period cannot exceed 92 days")
+            }
+            days.append(formatter.string(from: current))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: current) else {
+                break
+            }
+            current = next
+        }
+        return days
+    }
 }
