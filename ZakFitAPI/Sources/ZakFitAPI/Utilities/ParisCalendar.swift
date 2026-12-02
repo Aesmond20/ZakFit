@@ -39,4 +39,12 @@ enum ParisCalendar {
     static func today() -> String {
         dayFormatter().string(from: Date())
     }
+
+    static func days(endingOn day: String, count: Int) throws -> [String] {
+        let lastDay = try dayRange(for: day).start
+        let formatter = dayFormatter()
+        return (0..<count).reversed().compactMap { offset in
+            calendar.date(byAdding: .day, value: -offset, to: lastDay).map { formatter.string(from: $0) }
+        }
+    }
 }

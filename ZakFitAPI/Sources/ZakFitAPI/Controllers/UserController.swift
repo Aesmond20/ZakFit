@@ -79,24 +79,24 @@ struct UserController: RouteCollection {
         
         return try user.toDTO()
     }
-}
-
-private func refreshAutomaticGoal(for user: User, userID: UUID, on db: any Database) async throws {
-    let goal = try await Goal.query(on: db)
-        .filter(\.$user.$id == userID)
-        .filter(\.$calorieMode == .automatic)
-        .first()
-    guard let goal,
-          let activityLevel = goal.activityLevel,
-          let bmr = CalorieCalculator.bmr(for: user)
-    else { return }
     
-    let dailyCalories = CalorieCalculator.dailyCalories(
-        bmr: bmr,
-        activityLevel: activityLevel
-    )
-    guard (1000...6000).contains(dailyCalories) else { return }
-    
-    goal.dailyCalories = dailyCalories
-    try await goal.save(on: db)
+    private func refreshAutomaticGoal(for user: User, userID: UUID, on db: any Database) async throws {
+        let goal = try await Goal.query(on: db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$calorieMode == .automatic)
+            .first()
+        guard let goal,
+              let activityLevel = goal.activityLevel,
+              let bmr = CalorieCalculator.bmr(for: user)
+                else { return }
+        
+        let dailyCalories = CalorieCalculator.dailyCalories(
+            bmr: bmr,
+            activityLevel: activityLevel
+        )
+        guard (1000...6000).contains(dailyCalories) else { return }
+        
+        goal.dailyCalories = dailyCalories
+        try await goal.save(on: db)
+    }
 }
