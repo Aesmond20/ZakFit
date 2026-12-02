@@ -1,0 +1,859 @@
+openapi: 3.0.3
+info:
+  title: ZakFit API
+  version: 1.0.0
+  description: |
+    API Vapor de l'application ZakFit (ECF AAFP) : comptes, profil, aliments, repas,
+    activités physiques, objectifs, résumés et historique.
+
+    - Toutes les routes, sauf `/auth/register` et `/auth/login`, demandent un token JWT
+      dans l'en-tête `Authorization: Bearer <token>` (valable 7 jours). Sans token ou avec un
+      token invalide ou expiré : `401 "Authentication required"`.
+    - Les dates complètes sont au format ISO 8601 en UTC, sans fractions de seconde
+      (`2026-11-23T11:30:00Z`). Les jours (`date`, `from`, `to`) sont au format `YYYY-MM-DD`
+      et s'entendent en heure de Paris.
+    - Les erreurs ont toujours la forme `{ "error": true, "reason": "…" }`. Une erreur du client
+      ne renvoie jamais de 500.
+    - Une ressource d'un autre utilisateur répond 404, comme une ressource inexistante.
+    - Valeurs nutritionnelles : calculées à la volée (`valeur pour 100 g × grammes / 100`),
+      arrondies à l'affichage (kcal à l'unité, macros au dixième).
+servers:
+  - url: http://127.0.0.1:8080
+    description: Serveur local (127.0.0.1 et non localhost, qui tombe sur l'Apache de XAMPP)
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Inscription et connexion
+  - name: Profil
+    description: Profil de l'utilisateur connecté
+  - name: Aliments
+    description: Base d'aliments et aliments personnalisés
+  - name: Repas
+    description: Repas et calcul nutritionnel
+  - name: Activités
+    description: Types d'activité et séances
+  - name: Objectifs
+    description: Objectif calorique et objectifs d'activité
+  - name: Résumés
+    description: Tableau de bord, semaine et historique (requêtes SQL en dur)
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Créer un compte
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterUser' }
+            example:
+              firstName: Camille
+              lastName: Durand
+              email: camille@email.fr
+              password: ZakFit2026!
+              confirmPassword: ZakFit2026!
+      responses:
+        '201':
+          description: Compte créé (email enregistré en minuscules) et token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400':
+          description: Champ invalide (prénom ou nom vide ou > 50, email invalide, mot de passe hors 8–72) ou `"Passwords do not match"`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: '`"Email already used"`'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Se connecter
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Login' }
+            example: { email: ambre@email.fr, password: ZakFit2026! }
+      responses:
+        '200':
+          description: Token et profil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400':
+          description: Email au mauvais format ou mot de passe vide
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401':
+          description: '`"Invalid email or password"` (même message pour un email inconnu et un mauvais mot de passe)'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /users/me:
+    get:
+      tags: [Profil]
+      summary: Profil de l'utilisateur connecté
+      responses:
+        '200':
+          description: Profil complet, préférences alimentaires triées, sans mot de passe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Profil]
+      summary: Remplacer le profil
+      description: |
+        Remplacement complet : un champ facultatif absent est vidé. Le mot de passe n'est changé
+        que s'il est envoyé (re-haché). Les préférences alimentaires sont remplacées.
+        Si l'objectif calorique est en mode automatique, il est recalculé avec le nouveau profil
+        (mode manuel, profil incomplet ou résultat hors 1 000–6 000 : objectif inchangé).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUser' }
+            example:
+              firstName: Camille
+              lastName: Durand
+              email: camille@email.fr
+              birthDate: '1999-03-14T00:00:00Z'
+              sex: female
+              heightCm: 169
+              weightKg: 62
+              healthGoal: lose_weight
+              dietaryPreferences: [vegetarian]
+      responses:
+        '200':
+          description: Profil mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400':
+          description: |
+            Champ invalide (taille 100–250 cm, poids 30–300 kg, mot de passe 8–72),
+            `"Passwords do not match"`, `"Birth date must be in the past"` ou `"Unknown dietary preference"`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: '`"Email already used"` (email d''un autre compte)'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /foods:
+    get:
+      tags: [Aliments]
+      summary: Rechercher des aliments
+      description: Aliments de base + aliments personnalisés de l'utilisateur (jamais ceux des autres), triés par nom, 50 au maximum. Recherche insensible à la casse et aux accents.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Partie du nom ; sans paramètre, tous les aliments
+          schema: { type: string, example: riz }
+      responses:
+        '200':
+          description: Liste des aliments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Food' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Aliments]
+      summary: Créer un aliment personnalisé
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateFood' }
+            example:
+              name: Gratin maison
+              kcalPer100g: 150
+              proteinPer100g: 8
+              carbsPer100g: 12
+              fatPer100g: 7
+              portionWeightG: 250
+      responses:
+        '201':
+          description: Aliment créé (`isCustom` = true)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Food' }
+        '400':
+          description: Valeur hors bornes ou `"Protein, carbs and fat cannot exceed 100 g per 100 g"`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /meals:
+    get:
+      tags: [Repas]
+      summary: Repas d'un jour et totaux
+      parameters:
+        - $ref: '#/components/parameters/DayQuery'
+      responses:
+        '200':
+          description: Repas du jour triés par heure, avec les totaux de la journée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DayMeals' }
+        '400': { $ref: '#/components/responses/WrongDate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Repas]
+      summary: Ajouter un repas
+      description: Le repas et ses aliments sont enregistrés dans une transaction. Grammes = quantité (`gram`) ou quantité × poids de portion (`unit`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMeal' }
+            example:
+              type: lunch
+              eatenAt: '2026-11-27T11:30:00Z'
+              foods:
+                - { foodID: f00d0000-0000-4000-8000-000000000001, quantity: 150, quantityUnit: gram }
+                - { foodID: f00d0000-0000-4000-8000-000000000006, quantity: 2, quantityUnit: unit }
+      responses:
+        '201':
+          description: Repas créé avec ses valeurs nutritionnelles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meal' }
+        '400': { $ref: '#/components/responses/InvalidMeal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /meals/{mealID}:
+    parameters:
+      - name: mealID
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Repas]
+      summary: Détail d'un repas
+      responses:
+        '200':
+          description: Repas, aliments triés par nom, totaux
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meal' }
+        '400': { $ref: '#/components/responses/InvalidMealID' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/MealNotFound' }
+    put:
+      tags: [Repas]
+      summary: Remplacer un repas
+      description: Remplacement complet (les aliments du repas sont supprimés puis recréés).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveMeal' }
+      responses:
+        '200':
+          description: Repas mis à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meal' }
+        '400': { $ref: '#/components/responses/InvalidMeal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/MealNotFound' }
+    delete:
+      tags: [Repas]
+      summary: Supprimer un repas
+      responses:
+        '204': { description: Repas supprimé }
+        '400': { $ref: '#/components/responses/InvalidMealID' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/MealNotFound' }
+
+  /activity-types:
+    get:
+      tags: [Activités]
+      summary: Types d'activité
+      responses:
+        '200':
+          description: Types triés par nom, avec leur catégorie
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ActivityType' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /activities:
+    get:
+      tags: [Activités]
+      summary: Historique des séances (filtres et tri)
+      description: Filtres combinables, appliqués en base. Par défaut, les séances les plus récentes d'abord.
+      parameters:
+        - name: typeID
+          in: query
+          schema: { type: string, format: uuid }
+        - name: minDuration
+          in: query
+          description: Durée minimale en minutes (1–600)
+          schema: { type: integer, minimum: 1, maximum: 600 }
+        - name: from
+          in: query
+          description: Premier jour inclus (YYYY-MM-DD)
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Dernier jour inclus (YYYY-MM-DD)
+          schema: { type: string, format: date }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [date, type, duration], default: date }
+        - name: order
+          in: query
+          description: Par défaut desc pour date et duration, asc pour type
+          schema: { type: string, enum: [asc, desc] }
+      responses:
+        '200':
+          description: Séances de l'utilisateur
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Activity' }
+        '400':
+          description: '`"Invalid filters: …"`, `"minDuration must be between 1 and 600"`, `"Date must use the format YYYY-MM-DD"` ou `"from must be on or before to"`'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Activités]
+      summary: Ajouter une séance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveActivity' }
+            example:
+              activityTypeID: a7000000-0000-4000-8000-000000000001
+              durationMin: 30
+              caloriesBurned: 250
+              performedAt: '2026-11-30T17:00:00Z'
+      responses:
+        '201':
+          description: Séance créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+        '400': { $ref: '#/components/responses/InvalidActivity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /activities/{activityID}:
+    parameters:
+      - name: activityID
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Activités]
+      summary: Détail d'une séance
+      responses:
+        '200':
+          description: Séance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+        '400': { $ref: '#/components/responses/InvalidActivityID' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/ActivityNotFound' }
+    put:
+      tags: [Activités]
+      summary: Remplacer une séance
+      description: Remplacement complet ; `caloriesBurned` absent = vidé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveActivity' }
+      responses:
+        '200':
+          description: Séance mise à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+        '400': { $ref: '#/components/responses/InvalidActivity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/ActivityNotFound' }
+    delete:
+      tags: [Activités]
+      summary: Supprimer une séance
+      responses:
+        '204': { description: Séance supprimée }
+        '400': { $ref: '#/components/responses/InvalidActivityID' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/ActivityNotFound' }
+
+  /goals/me:
+    get:
+      tags: [Objectifs]
+      summary: Objectifs de l'utilisateur
+      responses:
+        '200':
+          description: Objectifs, avec le BMR actuel (null si le profil est incomplet)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`"Goal not found"` : aucun objectif créé'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    put:
+      tags: [Objectifs]
+      summary: Créer ou remplacer les objectifs
+      description: |
+        Un seul objectif par utilisateur : créé au premier appel, remplacé ensuite (avec les
+        activités privilégiées, dans une transaction).
+
+        - `automatic` : objectif = BMR Mifflin-St Jeor (10 × poids + 6,25 × taille − 5 × âge,
+          +5 homme / −161 femme) × niveau d'activité (1,2 · 1,375 · 1,55 · 1,725), arrondi à la
+          dizaine. `activityLevel` obligatoire, profil complet obligatoire, `dailyCalories` ignoré.
+        - `manual` : `dailyCalories` obligatoire (1 000–6 000).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveGoal' }
+            example:
+              calorieMode: automatic
+              activityLevel: moderate
+              proteinG: 120
+              carbsG: 250
+              fatG: 73
+              weeklySessions: 4
+              weeklyCaloriesBurned: 2000
+              weeklyActiveMinutes: 180
+              activityCategoryIDs: [ac000000-0000-4000-8000-000000000002]
+      responses:
+        '200':
+          description: Objectifs enregistrés
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '400':
+          description: |
+            Valeur hors bornes, `"activityLevel is required in automatic mode"`,
+            `"dailyCalories is required in manual mode"`, `"Complete your profile (birth date, sex, height, weight) to compute calories automatically"`,
+            `"Computed daily calories must be between 1000 and 6000: use manual mode"` ou `"Unknown activity category"`
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /summary/day:
+    get:
+      tags: [Résumés]
+      summary: Tableau de bord d'une journée
+      description: |
+        Calories et macros consommées comparées à l'objectif, activité du jour et des 7 derniers
+        jours, rappels et messages motivants. Totaux calculés par des requêtes SQL en dur.
+        Les séances sans calories comptent dans les séances et les minutes, pas dans les kcal brûlées.
+      parameters:
+        - $ref: '#/components/parameters/DayQuery'
+      responses:
+        '200':
+          description: Résumé du jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DaySummary' }
+        '400': { $ref: '#/components/responses/WrongDate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /summary/week:
+    get:
+      tags: [Résumés]
+      summary: Les 7 jours qui finissent à une date
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Dernier jour de la période (YYYY-MM-DD, heure de Paris) ; par défaut aujourd'hui
+          schema: { type: string, format: date, example: '2026-11-23' }
+      responses:
+        '200':
+          description: Un total par jour (du plus ancien au plus récent), totaux d'activité, objectifs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeekSummary' }
+        '400': { $ref: '#/components/responses/WrongDate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /summary/history:
+    get:
+      tags: [Résumés]
+      summary: Historique par plage de dates (vue semaine ou mois)
+      description: Un total par jour et les totaux de la période, 92 jours au maximum. Le détail d'une journée s'obtient avec `GET /meals?date=` et `GET /activities?from=&to=`.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2026-11-01' }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2026-11-30' }
+      responses:
+        '200':
+          description: Historique de la période
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/History' }
+        '400':
+          description: '`"from and to are required (YYYY-MM-DD)"`, `"Date must use the format YYYY-MM-DD"`, `"from must be on or before to"` ou `"The period cannot exceed 92 days"`'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DayQuery:
+      name: date
+      in: query
+      required: false
+      description: Jour en heure de Paris (YYYY-MM-DD) ; par défaut aujourd'hui
+      schema: { type: string, format: date, example: '2026-11-23' }
+
+  responses:
+    Unauthorized:
+      description: '`"Authentication required"` : token absent, invalide ou expiré'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    WrongDate:
+      description: '`"Date must use the format YYYY-MM-DD"`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidMeal:
+      description: |
+        1 à 30 aliments, `"Quantity must be between 0.1 and 5000"`, `"Each food can only appear once in a meal"`,
+        `"Unknown food"` (aliment inexistant ou aliment personnalisé d'un autre utilisateur),
+        `"This food has no portion weight: use grams"` ou `"Invalid meal ID"`
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidMealID:
+      description: '`"Invalid meal ID"` : l''id n''est pas un UUID'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    MealNotFound:
+      description: '`"Meal not found"` (y compris le repas d''un autre utilisateur)'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidActivity:
+      description: 'Durée hors 1–600, calories hors 0–5 000, `"Unknown activity type"` ou `"Invalid activity ID"`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidActivityID:
+      description: '`"Invalid activity ID"` : l''id n''est pas un UUID'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ActivityNotFound:
+      description: '`"Activity not found"` (y compris la séance d''un autre utilisateur)'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [error, reason]
+      properties:
+        error: { type: boolean, example: true }
+        reason: { type: string, example: Authentication required }
+
+    # --- Enums ---
+    Sex: { type: string, enum: [female, male] }
+    HealthGoal: { type: string, enum: [lose_weight, maintain, gain_muscle] }
+    MealType: { type: string, enum: [breakfast, lunch, dinner, snack] }
+    QuantityUnit:
+      type: string
+      enum: [gram, unit]
+      description: '`unit` : quantité × poids de portion de l''aliment'
+    CalorieMode: { type: string, enum: [automatic, manual] }
+    ActivityLevel: { type: string, enum: [sedentary, light, moderate, very_active] }
+    MessageKind: { type: string, enum: [reminder, motivation, encouragement] }
+
+    # --- Auth et profil ---
+    RegisterUser:
+      type: object
+      required: [firstName, lastName, email, password, confirmPassword]
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 50 }
+        lastName: { type: string, minLength: 1, maxLength: 50 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        confirmPassword: { type: string }
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string, description: JWT valable 7 jours }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      required: [id, firstName, lastName, email, dietaryPreferences]
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        birthDate: { type: string, format: date-time, nullable: true }
+        sex: { allOf: [{ $ref: '#/components/schemas/Sex' }], nullable: true }
+        heightCm: { type: integer, nullable: true }
+        weightKg: { type: number, nullable: true }
+        healthGoal: { allOf: [{ $ref: '#/components/schemas/HealthGoal' }], nullable: true }
+        dietaryPreferences:
+          type: array
+          description: Codes triés (ex. gluten_free, lactose_free, vegetarian)
+          items: { type: string }
+    UpdateUser:
+      type: object
+      required: [firstName, lastName, email, dietaryPreferences]
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 50 }
+        lastName: { type: string, minLength: 1, maxLength: 50 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 72, nullable: true, description: 'Facultatif ; absent = inchangé' }
+        confirmPassword: { type: string, nullable: true }
+        birthDate: { type: string, format: date-time, nullable: true, description: Dans le passé }
+        sex: { allOf: [{ $ref: '#/components/schemas/Sex' }], nullable: true }
+        heightCm: { type: integer, minimum: 100, maximum: 250, nullable: true }
+        weightKg: { type: number, minimum: 30, maximum: 300, nullable: true }
+        healthGoal: { allOf: [{ $ref: '#/components/schemas/HealthGoal' }], nullable: true }
+        dietaryPreferences: { type: array, items: { type: string } }
+
+    # --- Nutrition ---
+    Nutrition:
+      type: object
+      required: [kcal, protein, carbs, fat]
+      description: kcal et grammes de macronutriments
+      properties:
+        kcal: { type: number, example: 1480 }
+        protein: { type: number, example: 102.1 }
+        carbs: { type: number, example: 158.1 }
+        fat: { type: number, example: 49.6 }
+    Food:
+      type: object
+      required: [id, name, kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g, isCustom]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kcalPer100g: { type: number }
+        proteinPer100g: { type: number }
+        carbsPer100g: { type: number }
+        fatPer100g: { type: number }
+        portionWeightG: { type: number, nullable: true, description: Poids d'une unité (ex. un œuf = 60 g) }
+        isCustom: { type: boolean, description: true = aliment personnalisé de l'utilisateur }
+    CreateFood:
+      type: object
+      required: [name, kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        kcalPer100g: { type: number, minimum: 0, maximum: 900 }
+        proteinPer100g: { type: number, minimum: 0, maximum: 100 }
+        carbsPer100g: { type: number, minimum: 0, maximum: 100 }
+        fatPer100g: { type: number, minimum: 0, maximum: 100, description: 'Protéines + glucides + lipides ≤ 100' }
+        portionWeightG: { type: number, minimum: 0.1, maximum: 2000, nullable: true }
+    MealFoodInput:
+      type: object
+      required: [foodID, quantity, quantityUnit]
+      properties:
+        foodID: { type: string, format: uuid }
+        quantity: { type: number, minimum: 0.1, maximum: 5000 }
+        quantityUnit: { $ref: '#/components/schemas/QuantityUnit' }
+    SaveMeal:
+      type: object
+      required: [type, eatenAt, foods]
+      properties:
+        type: { $ref: '#/components/schemas/MealType' }
+        eatenAt: { type: string, format: date-time }
+        foods:
+          type: array
+          minItems: 1
+          maxItems: 30
+          description: Chaque aliment une seule fois
+          items: { $ref: '#/components/schemas/MealFoodInput' }
+    MealFood:
+      type: object
+      required: [id, foodID, name, quantity, quantityUnit, grams, nutrition]
+      properties:
+        id: { type: string, format: uuid }
+        foodID: { type: string, format: uuid }
+        name: { type: string }
+        quantity: { type: number }
+        quantityUnit: { $ref: '#/components/schemas/QuantityUnit' }
+        grams: { type: number }
+        nutrition: { $ref: '#/components/schemas/Nutrition' }
+    Meal:
+      type: object
+      required: [id, type, eatenAt, foods, totals]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MealType' }
+        eatenAt: { type: string, format: date-time }
+        foods:
+          type: array
+          items: { $ref: '#/components/schemas/MealFood' }
+        totals: { $ref: '#/components/schemas/Nutrition' }
+    DayMeals:
+      type: object
+      required: [date, meals, totals]
+      properties:
+        date: { type: string, format: date }
+        meals:
+          type: array
+          items: { $ref: '#/components/schemas/Meal' }
+        totals: { $ref: '#/components/schemas/Nutrition' }
+
+    # --- Activités ---
+    ActivityCategory:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Cardio }
+    ActivityType:
+      type: object
+      required: [id, name, categoryID, category]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Course à pied }
+        categoryID: { type: string, format: uuid }
+        category: { type: string, example: Cardio }
+    Activity:
+      type: object
+      required: [id, type, durationMin, performedAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/ActivityType' }
+        durationMin: { type: integer }
+        caloriesBurned: { type: integer, nullable: true }
+        performedAt: { type: string, format: date-time }
+    SaveActivity:
+      type: object
+      required: [activityTypeID, durationMin, performedAt]
+      properties:
+        activityTypeID: { type: string, format: uuid }
+        durationMin: { type: integer, minimum: 1, maximum: 600 }
+        caloriesBurned: { type: integer, minimum: 0, maximum: 5000, nullable: true }
+        performedAt: { type: string, format: date-time }
+
+    # --- Objectifs ---
+    SaveGoal:
+      type: object
+      required: [calorieMode, proteinG, carbsG, fatG, weeklySessions, weeklyCaloriesBurned, weeklyActiveMinutes, activityCategoryIDs]
+      properties:
+        calorieMode: { $ref: '#/components/schemas/CalorieMode' }
+        activityLevel: { allOf: [{ $ref: '#/components/schemas/ActivityLevel' }], nullable: true, description: Obligatoire en mode automatic }
+        dailyCalories: { type: integer, minimum: 1000, maximum: 6000, nullable: true, description: 'Obligatoire en mode manual, ignoré en mode automatic' }
+        proteinG: { type: integer, minimum: 0, maximum: 1000 }
+        carbsG: { type: integer, minimum: 0, maximum: 1000 }
+        fatG: { type: integer, minimum: 0, maximum: 1000 }
+        weeklySessions: { type: integer, minimum: 0, maximum: 14 }
+        weeklyCaloriesBurned: { type: integer, minimum: 0, maximum: 20000 }
+        weeklyActiveMinutes: { type: integer, minimum: 0, maximum: 5000 }
+        activityCategoryIDs:
+          type: array
+          description: Activités privilégiées
+          items: { type: string, format: uuid }
+    Goal:
+      type: object
+      required: [id, calorieMode, dailyCalories, proteinG, carbsG, fatG, weeklySessions, weeklyCaloriesBurned, weeklyActiveMinutes, activityCategories]
+      properties:
+        id: { type: string, format: uuid }
+        calorieMode: { $ref: '#/components/schemas/CalorieMode' }
+        activityLevel: { allOf: [{ $ref: '#/components/schemas/ActivityLevel' }], nullable: true }
+        dailyCalories: { type: integer, example: 2140 }
+        bmr: { type: integer, nullable: true, example: 1380, description: 'BMR actuel, null si le profil est incomplet' }
+        proteinG: { type: integer }
+        carbsG: { type: integer }
+        fatG: { type: integer }
+        weeklySessions: { type: integer }
+        weeklyCaloriesBurned: { type: integer }
+        weeklyActiveMinutes: { type: integer }
+        activityCategories:
+          type: array
+          description: Triées par nom
+          items: { $ref: '#/components/schemas/ActivityCategory' }
+
+    # --- Résumés ---
+    ActivityTotals:
+      type: object
+      required: [sessions, activeMinutes, caloriesBurned]
+      properties:
+        sessions: { type: integer, example: 3 }
+        activeMinutes: { type: integer, example: 145 }
+        caloriesBurned: { type: integer, example: 860, description: Les séances sans calories ne comptent pas }
+    Message:
+      type: object
+      required: [kind, text]
+      properties:
+        kind: { $ref: '#/components/schemas/MessageKind' }
+        text: { type: string, example: Il te reste 660 kcal pour atteindre ton objectif du jour. }
+    DaySummary:
+      type: object
+      required: [date, mealCount, consumed, activity, weekActivity, messages]
+      properties:
+        date: { type: string, format: date }
+        mealCount: { type: integer }
+        consumed: { $ref: '#/components/schemas/Nutrition' }
+        target:
+          allOf: [{ $ref: '#/components/schemas/Nutrition' }]
+          nullable: true
+          description: Objectif du jour (kcal + macros), null sans objectif
+        remainingKcal: { type: integer, nullable: true, description: 'Objectif − consommé (négatif = dépassé), null sans objectif', example: 660 }
+        activity: { $ref: '#/components/schemas/ActivityTotals' }
+        weekActivity:
+          allOf: [{ $ref: '#/components/schemas/ActivityTotals' }]
+          description: Activité des 7 jours qui finissent à `date`
+        messages:
+          type: array
+          items: { $ref: '#/components/schemas/Message' }
+    DayTotals:
+      type: object
+      required: [date, mealCount, kcalConsumed, activity]
+      properties:
+        date: { type: string, format: date }
+        mealCount: { type: integer }
+        kcalConsumed: { type: integer }
+        activity: { $ref: '#/components/schemas/ActivityTotals' }
+    WeeklyTarget:
+      type: object
+      required: [dailyCalories, sessions, caloriesBurned, activeMinutes]
+      properties:
+        dailyCalories: { type: integer }
+        sessions: { type: integer }
+        caloriesBurned: { type: integer }
+        activeMinutes: { type: integer }
+    WeekSummary:
+      type: object
+      required: [from, to, days, activity]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        days:
+          type: array
+          description: 7 jours, du plus ancien au plus récent
+          items: { $ref: '#/components/schemas/DayTotals' }
+        activity: { $ref: '#/components/schemas/ActivityTotals' }
+        target:
+          allOf: [{ $ref: '#/components/schemas/WeeklyTarget' }]
+          nullable: true
+    History:
+      type: object
+      required: [from, to, days, mealCount, kcalConsumed, activity]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        days:
+          type: array
+          items: { $ref: '#/components/schemas/DayTotals' }
+        mealCount: { type: integer, example: 54 }
+        kcalConsumed: { type: integer, example: 27820 }
+        activity: { $ref: '#/components/schemas/ActivityTotals' }
