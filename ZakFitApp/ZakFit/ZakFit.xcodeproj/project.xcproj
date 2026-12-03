@@ -11,7 +11,21 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "ZakFit", "target-membership": [ "ZakFit" ] },
+    {
+      "kind": "folder",
+      "path": "ZakFit",
+      "target-membership": [
+        "ZakFit",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ZakFit",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "ZakFitTests", "target-membership": [ "ZakFitTests" ] },
     { "kind": "folder", "path": "ZakFitUITests", "target-membership": [ "ZakFitUITests" ] },
     {
@@ -43,6 +57,7 @@
         "DEVELOPMENT_TEAM": "D8G29AN4C3",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "ZakFit/Info.plist",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",

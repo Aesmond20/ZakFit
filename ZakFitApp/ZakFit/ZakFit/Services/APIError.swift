@@ -1,0 +1,56 @@
+//
+//  APIError.swift
+//  ZakFit
+//
+//  Created by Aesmond on 03/12/2026.
+//
+
+import Foundation
+
+/// Erreur Vapor
+struct APIErrorResponse: Decodable {
+    let error: Bool
+    let reason: String
+}
+
+/// Erreurs remontées par APIClient
+enum APIError: LocalizedError {
+    case invalidURL
+    case network
+    case decoding
+    case server(status: Int, reason: String)
+    
+    var status: Int? {
+        if case .server(let status, _) = self { status } else { nil }
+    }
+    
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            "L'adresse du serveur est invalide."
+        case .network:
+            "Impossible de joindre le serveur. Vérifie ta connexion."
+        case .decoding:
+            "Le serveur a renvoyé une réponse inattendue."
+        case .server(let status, let reason):
+            Self.knownReasons[reason] ?? Self.message(for: status)
+        }
+    }
+    
+    private static let knownReasons: [String: String] = [
+        "Invalid email or password": "Email ou mot de passe incorrect.",
+        "Email already used": "Un compte existe déjà avec cet email.",
+        "Passwords do not match": "Les mots de passe ne correspondent pas.",
+        "Authentication required": "Ta session a expiré. Reconnecte-toi."
+    ]
+    
+    private static func message(for status: Int) -> String {
+        switch status {
+        case 400: "Certaines informations sont invalides."
+        case 401: "Ta session a expiré. Reconnecte-toi."
+        case 404: "Élément introuvable."
+        case 409: "Cette information est déjà utilisée."
+        default: "Une erreur est survenue (code \(status))."
+        }
+    }
+}
