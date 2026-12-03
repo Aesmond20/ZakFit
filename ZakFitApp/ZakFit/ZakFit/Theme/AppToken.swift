@@ -21,18 +21,24 @@ enum AppToken {
     static let buttonIconSpacing = Primitive.spacing2
     static let buttonCornerRadius = Primitive.radiusLg
     static let buttonPressedAnimation = Animation.snappy
-
+    static let disabledOpacity = 0.4
 
     static let fieldHeight: CGFloat = 52
     static let fieldHorizontalPadding = Primitive.spacing4
     static let fieldLabelSpacing = Primitive.spacing2
-    static let fieldCornerRadius = Primitive.radiusMd
+    static let fieldCornerRadius = Primitive.radiusLg
+    static let borderWidth: CGFloat = 1
 
     static let chipHeight: CGFloat = 36
     static let chipHorizontalPadding = Primitive.spacing4
+    static let chipCornerRadius = Primitive.radiusFull
     static let progressHeight = Primitive.spacing2
 
     static let iconSize: CGFloat = 24
+    static let iconTileSize: CGFloat = 40
+    static let cardIconTileSize: CGFloat = 44
+    static let iconTileCornerRadius = Primitive.radiusMd
+    static let messageIconSize: CGFloat = 32
     static let minimumTapSize: CGFloat = 44
     static let roundButtonSize: CGFloat = 36
     static let displaySize: CGFloat = 44
@@ -57,5 +63,6 @@ enum AppToken {
         static let radiusLg: CGFloat = 16
         static let radiusXl: CGFloat = 20
         static let radiusXxl: CGFloat = 24
+        static let radiusFull: CGFloat = 99
     }
 }
