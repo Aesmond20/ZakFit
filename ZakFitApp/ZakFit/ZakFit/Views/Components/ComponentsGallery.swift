@@ -12,6 +12,7 @@ struct ComponentsGallery: View {
     @State private var email = ""
     @State private var password = "court"
     @State private var selected = true
+    @State private var sex: Sex? = .female
 
     var body: some View {
         ScrollView {
@@ -58,6 +59,18 @@ struct ComponentsGallery: View {
                         Chip(title: "Course", isSelected: !selected) { selected.toggle() }
                         Chip(title: "Course", isSelected: selected) { selected.toggle() }
                         RoundAddButton(accessibilityLabel: "Ajouter") {}
+                    }
+                }
+                
+                group("Puces sur plusieurs lignes, contrôle segmenté, section") {
+                    FlowLayout {
+                        ForEach(HealthGoal.allCases) { goal in
+                            Chip(title: goal.label, isSelected: goal == .gainMuscle) {}
+                        }
+                    }
+                    SegmentedPicker(options: Sex.allCases, selection: $sex) { $0.label }
+                    TitledSection(title: "Titre de section") {
+                        ListRow(title: "Ligne", value: "Valeur").cardStyle()
                     }
                 }
 

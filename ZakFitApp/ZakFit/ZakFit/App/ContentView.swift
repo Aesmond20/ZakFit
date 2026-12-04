@@ -21,7 +21,11 @@ struct ContentView: View {
             case .signedOut:
                 LoginView()
             case .signedIn(let user):
-                MainTabView(user: user)
+                if user.isProfileComplete {
+                MainTabView()
+                } else {
+                    ProfileCompletionView(user: user)
+                }
             }
         }
         .animation(.default, value: session.state)

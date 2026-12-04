@@ -15,6 +15,10 @@ enum Formatters {
         value.formatted(.number.locale(locale))
     }
 
+    static func decimal(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+    }
+
     static func longDay(_ date: Date) -> String {
         let text = date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
         return text.prefix(1).uppercased() + text.dropFirst()

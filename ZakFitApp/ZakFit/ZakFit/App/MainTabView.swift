@@ -8,8 +8,6 @@
 import SwiftUI
 
 struct MainTabView: View {
-    let user: User
-    
     @State private var selectedTab: AppTab = .home
 
     var body: some View {
@@ -27,7 +25,7 @@ struct MainTabView: View {
                 ComingSoonView(title: "Historique", systemImage: "calendar")
             }
             Tab("Profil", systemImage: "person", value: AppTab.profile) {
-                HomePlaceholderView(user: user)
+                ProfileView()
             }
         }
         .tint(Color(.ink))
@@ -35,10 +33,6 @@ struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView(
-        user: User(id: UUID(), firstName: "Ambre", lastName: "Brisson", email: "ambre@email.fr",
-                   birthDate: nil, sex: .female, heightCm: 169, weightKg: 62,
-                   healthGoal: .gainMuscle, dietaryPreferences: [])
-    )
-    .environment(SessionStore())
+    MainTabView()
+        .environment(SessionStore())
 }

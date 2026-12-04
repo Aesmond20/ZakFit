@@ -81,7 +81,7 @@ struct DashboardView: View {
             }
         }
 
-        section("Aujourd'hui") {
+        TitledSection(title: "Aujourd'hui") {
             VStack(spacing: 0) {
                 Button {
                     selectedTab = .meals
@@ -101,7 +101,7 @@ struct DashboardView: View {
             .cardStyle()
         }
 
-        section("Cette semaine") {
+        TitledSection(title: "Cette semaine") {
             Button {
                 selectedTab = .history
             } label: {
@@ -111,7 +111,7 @@ struct DashboardView: View {
             .buttonStyle(.plain)
         }
 
-        section("Objectifs") {
+        TitledSection(title: "Objectifs") {
             Button {
                 selectedTab = .profile
             } label: {
@@ -124,15 +124,6 @@ struct DashboardView: View {
                 .cardStyle()
             }
             .buttonStyle(.plain)
-        }
-    }
-
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: AppToken.stackSpacing) {
-            Text(title)
-                .font(AppFont.headline)
-                .foregroundStyle(Color(.ink))
-            content()
         }
     }
 }
