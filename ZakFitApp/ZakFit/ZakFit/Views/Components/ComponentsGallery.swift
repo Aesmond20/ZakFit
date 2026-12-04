@@ -5,14 +5,9 @@
 //  Created by Aesmond on 03/12/2026.
 //
 
-//
-//  ComponentsGallery.swift
-//  ZakFit
-//
-
 import SwiftUI
 
-/// Aperçu de tous les composants
+/// Aperçu de tous les composants de `Views/Components/`, à comparer avec la bibliothèque v2 de la maquette.
 struct ComponentsGallery: View {
     @State private var email = ""
     @State private var password = "court"
@@ -21,42 +16,77 @@ struct ComponentsGallery: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
-                Button("Ajouter un repas", systemImage: "plus") {}
-                    .buttonStyle(.primary)
-                Button("Libellé") {}.buttonStyle(.secondary)
-                Button("Supprimer") {}.buttonStyle(.destructive)
-                Button("Pas encore de compte ? Inscris-toi") {}.buttonStyle(.link)
+                group("Boutons") {
+                    Button("Ajouter un repas", systemImage: "plus") {}
+                        .buttonStyle(.primary)
+                    Button("Libellé") {}.buttonStyle(.secondary)
+                    Button("Supprimer") {}.buttonStyle(.destructive)
+                    Button("Pas encore de compte ? Inscris-toi") {}.buttonStyle(.link)
+                }
 
-                FormField(label: "Email", placeholder: "prenom@email.fr", text: $email,
-                          contentType: .emailAddress, keyboard: .emailAddress)
-                FormField(label: "Mot de passe", placeholder: "8 caractères minimum", text: $password,
-                          error: "Au moins 8 caractères.", isSecure: true, contentType: .password)
+                group("Champs") {
+                    FormField(label: "Email", placeholder: "prenom@email.fr", text: $email,
+                              contentType: .emailAddress, keyboard: .emailAddress)
+                    FormField(label: "Mot de passe", placeholder: "8 caractères minimum", text: $password,
+                              hint: "8 caractères minimum.", isSecure: true, contentType: .password)
+                    FormField(label: "Mot de passe", placeholder: "8 caractères minimum", text: $password,
+                              error: "Au moins 8 caractères.", isSecure: true, contentType: .password)
+                }
 
-                ListRow(systemImage: "fork.knife", title: "Petit-déjeuner",
-                        subtitle: "Avoine, banane, lait", value: "412 kcal", style: .card)
+                group("Carte et lignes") {
+                    ListRow(systemImage: "fork.knife", title: "Petit-déjeuner",
+                            subtitle: "Avoine, banane, lait", value: "412 kcal", style: .card)
+                        .cardStyle()
+
+                    VStack(spacing: 0) {
+                        ListRow(title: "Titre", subtitle: "Sous-titre", value: "Valeur")
+                        Divider().overlay(Color(.divider))
+                        ListRow(systemImage: "figure.run", title: "Titre", subtitle: "Sous-titre", value: "Valeur")
+                    }
                     .cardStyle()
-
-                VStack(spacing: 0) {
-                    ListRow(title: "Titre", subtitle: "Sous-titre", value: "Valeur")
-                    Divider().overlay(Color(.divider))
-                    ListRow(systemImage: "figure.run", title: "Titre", subtitle: "Sous-titre", value: "Valeur")
-                }
-                .cardStyle()
-
-                HStack {
-                    Chip(title: "Course", isSelected: !selected) { selected.toggle() }
-                    Chip(title: "Course", isSelected: selected) { selected.toggle() }
-                    RoundAddButton(accessibilityLabel: "Ajouter") {}
                 }
 
-                MessageBanner(kind: .motivation, text: "Bravo, objectif atteint !")
-                MessageBanner(kind: .alert, text: "N'oublie pas ta séance.")
-                MessageBanner(kind: .success, text: "Repas enregistré.")
-                MessageBanner(kind: .error, text: "Email ou mot de passe incorrect.")
+                group("Actions rapides") {
+                    HStack(spacing: AppToken.cardPadding) {
+                        QuickActionCard(title: "Ajouter\nun repas", systemImage: "fork.knife") {}
+                        QuickActionCard(title: "Ajouter\nune activité", systemImage: "figure.run") {}
+                    }
+                }
+
+                group("Puces et bouton +") {
+                    HStack {
+                        Chip(title: "Course", isSelected: !selected) { selected.toggle() }
+                        Chip(title: "Course", isSelected: selected) { selected.toggle() }
+                        RoundAddButton(accessibilityLabel: "Ajouter") {}
+                    }
+                }
+
+                group("Jauges") {
+                    ProgressBar(progress: 0.7)
+                    ProgressBar(progress: 1, status: .reached)
+                    ProgressBar(progress: 1, status: .exceeded)
+                }
+
+                group("Bandeaux de message") {
+                    MessageBanner(kind: .motivation, text: "Bravo, objectif atteint !")
+                    MessageBanner(kind: .alert, text: "N'oublie pas ta séance.")
+                    MessageBanner(kind: .success, text: "Repas enregistré.")
+                    MessageBanner(kind: .error, text: "Email ou mot de passe incorrect.")
+                }
             }
             .padding(AppToken.screenPadding)
         }
         .screenBackground()
+    }
+
+    /// Titre d'un groupe de composants + les composants.
+    private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: AppToken.stackSpacing) {
+            Text(title)
+                .font(AppFont.caption)
+                .foregroundStyle(Color(.textSecondary))
+            content()
+        }
     }
 }
 
