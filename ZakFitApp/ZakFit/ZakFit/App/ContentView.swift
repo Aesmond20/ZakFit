@@ -8,17 +8,27 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(SessionStore.self) private var session
+    
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        Group {
+            switch session.state {
+            case .loading:
+                ProgressView()
+                    .tint(Color(.brand))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .screenBackground()
+            case .signedOut:
+                LoginView()
+            case .signedIn(let user):
+                HomePlaceholderView(user: user)
+            }
         }
-        .padding()
+        .animation(.default, value: session.state)
     }
 }
 
 #Preview {
     ContentView()
+        .environment(SessionStore())
 }

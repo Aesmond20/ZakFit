@@ -12,6 +12,7 @@ struct FormField: View {
     let placeholder: String
     @Binding var text: String
     var error: String? = nil
+    var hint: String? = nil
     var isSecure = false
     var contentType: UITextContentType? = nil
     var keyboard: UIKeyboardType = .default
@@ -53,6 +54,10 @@ struct FormField: View {
                 Text(error)
                     .font(AppFont.footnote)
                     .foregroundStyle(Color(.danger))
+            } else if let hint {
+                Text(hint)
+                    .font(AppFont.footnote)
+                    .foregroundStyle(Color(.textSecondary))
             }
         }
     }
