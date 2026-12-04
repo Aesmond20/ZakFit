@@ -14,7 +14,7 @@ struct HomePlaceholderView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
-            AuthHeaderView(title: "Salut \(user.firstName) !", subtitle: user.email)
+            AuthHeader(title: "Salut \(user.firstName) !", subtitle: user.email)
             Spacer()
             Button("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right") {
                 session.signOut()

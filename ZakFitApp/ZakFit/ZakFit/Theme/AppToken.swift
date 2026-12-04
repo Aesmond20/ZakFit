@@ -43,6 +43,13 @@ enum AppToken {
     static let roundButtonSize: CGFloat = 36
     static let displaySize: CGFloat = 44
 
+    static let ringSize: CGFloat = 156
+    static let ringLineWidth = Primitive.spacing3
+    static let quickActionHeight: CGFloat = 132
+    static let chartHeight: CGFloat = 92
+    static let chartBarWidth = Primitive.spacing6
+    static let legendDotSize = Primitive.spacing2
+
     enum Primitive {
         static let spacing0: CGFloat = 0
         static let spacing05: CGFloat = 2

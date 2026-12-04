@@ -21,7 +21,7 @@ struct ContentView: View {
             case .signedOut:
                 LoginView()
             case .signedIn(let user):
-                HomePlaceholderView(user: user)
+                MainTabView(user: user)
             }
         }
         .animation(.default, value: session.state)

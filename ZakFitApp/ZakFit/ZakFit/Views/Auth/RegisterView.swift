@@ -15,7 +15,7 @@ struct RegisterView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
-                AuthHeaderView(title: "Crée ton compte", subtitle: "Quelques infos et c'est parti.")
+                AuthHeader(title: "Crée ton compte", subtitle: "Quelques infos et c'est parti.")
 
                 if let message = viewModel.errorMessage {
                     MessageBanner(kind: .error, text: message)

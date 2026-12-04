@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct AuthHeaderView: View {
+struct AuthHeader: View {
     let title: String
     let subtitle: String
 
@@ -25,7 +25,7 @@ struct AuthHeaderView: View {
 }
 
 #Preview {
-    AuthHeaderView(title: "Connexion", subtitle: "Content de te revoir !")
+    AuthHeader(title: "Connexion", subtitle: "Content de te revoir !")
         .padding(AppToken.screenPadding)
         .screenBackground()
 }

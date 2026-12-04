@@ -18,7 +18,7 @@ struct LoginView: View {
                     Image(.logo)
                         .accessibilityLabel("ZakFit")
 
-                    AuthHeaderView(title: "Connexion", subtitle: "Content de te revoir !")
+                    AuthHeader(title: "Connexion", subtitle: "Content de te revoir !")
 
                     if let message = viewModel.errorMessage {
                         MessageBanner(kind: .error, text: message)
