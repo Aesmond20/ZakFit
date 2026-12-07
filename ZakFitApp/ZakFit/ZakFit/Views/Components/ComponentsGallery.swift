@@ -13,6 +13,7 @@ struct ComponentsGallery: View {
     @State private var password = "court"
     @State private var selected = true
     @State private var sex: Sex? = .female
+    @State private var count = 4
 
     var body: some View {
         ScrollView {
@@ -69,7 +70,7 @@ struct ComponentsGallery: View {
                         }
                     }
                     SegmentedPicker(options: Sex.allCases, selection: $sex) { $0.label }
-                    TitledSection(title: "Titre de section") {
+                    TitledSection(title: "Titre de section", trailing: "7 derniers jours") {
                         ListRow(title: "Ligne", value: "Valeur").cardStyle()
                     }
                 }
@@ -78,6 +79,12 @@ struct ComponentsGallery: View {
                     ProgressBar(progress: 0.7)
                     ProgressBar(progress: 1, status: .reached)
                     ProgressBar(progress: 1, status: .exceeded)
+                }
+                
+                group("Grand chiffre, compteur, bouton du bas") {
+                    DisplayValue(value: "2 140", unit: "kcal / jour")
+                    CountStepper(accessibilityLabel: "Séances par semaine", value: $count, range: 0...14)
+                    BottomActionButton(title: "Enregistrer") {}
                 }
 
                 group("Bandeaux de message") {

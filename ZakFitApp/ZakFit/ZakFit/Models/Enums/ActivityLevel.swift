@@ -41,4 +41,13 @@ enum ActivityLevel: String, Codable, CaseIterable, Identifiable {
         case .veryActive: "× 1,725"
         }
     }
+
+    var factor: Double {
+        switch self {
+        case .sedentary: 1.2
+        case .light: 1.375
+        case .moderate: 1.55
+        case .veryActive: 1.725
+        }
+    }
 }

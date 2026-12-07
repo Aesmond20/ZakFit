@@ -13,6 +13,15 @@ enum Validator {
     
     static let heightRange = 100...250
     static let weightRange = 30.0...300.0
+    static let dailyCaloriesRange = 1000...6000
+    static let macroRange = 0...1000
+    static let weeklySessionsRange = 0...14
+    static let weeklyCaloriesRange = 0...20000
+    static let weeklyMinutesRange = 0...5000
+
+    static func integer(from text: String) -> Int? {
+        Int(text.filter { !$0.isWhitespace })
+    }
     
     static func isValidEmail(_ email: String) -> Bool {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)

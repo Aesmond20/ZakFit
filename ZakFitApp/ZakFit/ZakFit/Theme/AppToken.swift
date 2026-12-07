@@ -41,6 +41,7 @@ enum AppToken {
     static let messageIconSize: CGFloat = 32
     static let minimumTapSize: CGFloat = 44
     static let roundButtonSize: CGFloat = 36
+    static let stepperButtonSize: CGFloat = 40
     static let displaySize: CGFloat = 44
 
     static let ringSize: CGFloat = 156

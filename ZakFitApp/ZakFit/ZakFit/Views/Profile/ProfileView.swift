@@ -80,7 +80,7 @@ struct ProfileView: View {
             TitledSection(title: "Réglages") {
                 VStack(spacing: 0) {
                     NavigationLink {
-                        ComingSoonView(title: "Mes objectifs", systemImage: "target")
+                        GoalsView()
                     } label: {
                         ListRow(systemImage: "target", title: "Mes objectifs", subtitle: viewModel.goalSummary)
                     }

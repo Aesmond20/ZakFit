@@ -18,4 +18,8 @@ struct GoalService {
             return nil
         }
     }
+    
+    func save(_ body: SaveGoalRequest) async throws -> Goal {
+        try await client.put("goals/me", body: body)
+    }
 }

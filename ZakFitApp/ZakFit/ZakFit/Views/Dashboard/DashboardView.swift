@@ -13,28 +13,30 @@ struct DashboardView: View {
     @State private var viewModel = DashboardViewModel()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
-                header
-
-                if let message = viewModel.errorMessage {
-                    MessageBanner(kind: .error, text: message)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
+                    header
+                    
+                    if let message = viewModel.errorMessage {
+                        MessageBanner(kind: .error, text: message)
+                    }
+                    
+                    if viewModel.isLoading {
+                        ProgressView()
+                            .tint(Color(.brand))
+                            .frame(maxWidth: .infinity)
+                    } else if viewModel.day != nil {
+                        content
+                    }
                 }
-
-                if viewModel.isLoading {
-                    ProgressView()
-                        .tint(Color(.brand))
-                        .frame(maxWidth: .infinity)
-                } else if viewModel.day != nil {
-                    content
-                }
+                .padding(AppToken.screenPadding)
             }
-            .padding(AppToken.screenPadding)
+            .screenBackground()
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .refreshable { await viewModel.load() }
+            .onAppear { Task { await viewModel.load() } }
         }
-        .screenBackground()
-        .refreshable { await viewModel.load() }
-        // Recharge à chaque retour sur l'onglet (un repas a pu être ajouté entre-temps).
-        .onAppear { Task { await viewModel.load() } }
     }
 
     private var header: some View {
@@ -112,8 +114,8 @@ struct DashboardView: View {
         }
 
         TitledSection(title: "Objectifs") {
-            Button {
-                selectedTab = .profile
+            NavigationLink {
+                GoalsView()
             } label: {
                 VStack(alignment: .leading, spacing: AppToken.cardContentSpacing) {
                     ListRow(title: viewModel.sessionsTitle, subtitle: viewModel.sessionsSubtitle)

@@ -9,13 +9,22 @@ import SwiftUI
 
 struct TitledSection<Content: View>: View {
     let title: String
+    var trailing: String? = nil
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppToken.stackSpacing) {
-            Text(title)
-                .font(AppFont.headline)
-                .foregroundStyle(Color(.ink))
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(AppFont.headline)
+                    .foregroundStyle(Color(.ink))
+                Spacer()
+                if let trailing {
+                    Text(trailing)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(Color(.textSecondary))
+                }
+            }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
