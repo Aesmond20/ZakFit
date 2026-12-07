@@ -19,7 +19,7 @@ struct MainTabView: View {
                 MealsView()
             }
             Tab("Activités", systemImage: "figure.run", value: AppTab.activities) {
-                ComingSoonView(title: "Activités", systemImage: "figure.run")
+                ActivitiesView()
             }
             Tab("Historique", systemImage: "calendar", value: AppTab.history) {
                 ComingSoonView(title: "Historique", systemImage: "calendar")

@@ -55,6 +55,14 @@ enum Formatters {
     static func grams(_ value: Double) -> String {
         "\(decimal(value)) g"
     }
+    
+    static func shortDateTime(_ date: Date) -> String {
+        "\(date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().locale(locale))) à \(time(date))"
+    }
+
+    static func minutes(_ value: Int) -> String {
+        "\(number(value)) min"
+    }
 
     private static let apiDayFormatter: DateFormatter = {
         let formatter = DateFormatter()

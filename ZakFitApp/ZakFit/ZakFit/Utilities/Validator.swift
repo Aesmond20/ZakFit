@@ -34,6 +34,9 @@ enum Validator {
         Double(text.filter { !$0.isWhitespace }.replacingOccurrences(of: ",", with: "."))
     }
     
+    static let activityDurationRange = 1...600
+    static let activityCaloriesRange = 0...5000
+    
     static func isValidEmail(_ email: String) -> Bool {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"#, options: .regularExpression) != nil

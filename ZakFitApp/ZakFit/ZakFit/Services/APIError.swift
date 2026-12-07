@@ -46,7 +46,10 @@ enum APIError: LocalizedError {
         "Each food can only appear once in a meal": "Chaque aliment ne peut apparaître qu'une fois dans un repas.",
         "This food has no portion weight: use grams": "Cet aliment n'a pas de poids de portion : saisis la quantité en grammes.",
         "Protein, carbs and fat cannot exceed 100 g per 100 g": "Protéines, glucides et lipides ne peuvent pas dépasser 100 g pour 100 g.",
-        "Meal not found": "Ce repas n'existe plus."
+        "Meal not found": "Ce repas n'existe plus.",
+        "Unknown activity type": "Ce type d'activité n'existe plus.",
+        "Activity not found": "Cette séance n'existe plus.",
+        "from must be on or before to": "La date de début doit être avant la date de fin."
     ]
     
     private static func message(for status: Int) -> String {

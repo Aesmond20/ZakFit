@@ -107,6 +107,8 @@ struct ComponentsGallery: View {
                     MessageBanner(kind: .success, text: "Repas enregistré.")
                     MessageBanner(kind: .error, text: "Email ou mot de passe incorrect.")
                 }
+                
+                EmptyState(systemImage: "figure.run", title: "Aucune activité trouvée", message: "Essaie une autre période.")
             }
             .padding(AppToken.screenPadding)
         }
