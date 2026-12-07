@@ -42,6 +42,8 @@ enum AppToken {
     static let minimumTapSize: CGFloat = 44
     static let roundButtonSize: CGFloat = 36
     static let stepperButtonSize: CGFloat = 40
+    static let quantityButtonSize = Primitive.spacing12
+    static let emptyIconSize = Primitive.spacing16
     static let displaySize: CGFloat = 44
 
     static let ringSize: CGFloat = 156

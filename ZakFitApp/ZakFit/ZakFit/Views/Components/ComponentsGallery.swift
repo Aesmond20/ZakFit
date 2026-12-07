@@ -74,6 +74,20 @@ struct ComponentsGallery: View {
                         ListRow(title: "Ligne", value: "Valeur").cardStyle()
                     }
                 }
+                
+                group("Feuille, jour, légende") {
+                    SheetHeader(title: "Nouveau repas")
+                    DaySwitcher(title: "Aujourd'hui", subtitle: "Lundi 23 novembre", canGoForward: false) {} onNext: {}
+                    HStack(spacing: AppToken.cardPadding) {
+                        ForEach(Macro.allCases) { macro in
+                            HStack(spacing: AppToken.Primitive.spacing2) {
+                                LegendDot(color: macro.color)
+                                Text(macro.label).font(AppFont.footnote)
+                            }
+                        }
+                    }
+                    BottomActionButton(title: "Ajouter un repas", systemImage: "plus") {}
+                }
 
                 group("Jauges") {
                     ProgressBar(progress: 0.7)

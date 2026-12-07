@@ -9,6 +9,7 @@ import SwiftUI
 
 struct BottomActionButton: View {
     let title: String
+    var systemImage: String? = nil
     var isLoading = false
     let action: () async -> Void
 
@@ -18,6 +19,8 @@ struct BottomActionButton: View {
         } label: {
             if isLoading {
                 ProgressView().tint(Color(.ink))
+            } else if let systemImage {
+                Label(title, systemImage: systemImage)
             } else {
                 Text(title)
             }

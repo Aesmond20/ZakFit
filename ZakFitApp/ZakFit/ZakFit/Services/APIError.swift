@@ -41,7 +41,12 @@ enum APIError: LocalizedError {
         "Invalid email or password": "Email ou mot de passe incorrect.",
         "Email already used": "Un compte existe déjà avec cet email.",
         "Passwords do not match": "Les mots de passe ne correspondent pas.",
-        "Authentication required": "Ta session a expiré. Reconnecte-toi."
+        "Authentication required": "Ta session a expiré. Reconnecte-toi.",
+        "Unknown food": "Cet aliment n'existe plus.",
+        "Each food can only appear once in a meal": "Chaque aliment ne peut apparaître qu'une fois dans un repas.",
+        "This food has no portion weight: use grams": "Cet aliment n'a pas de poids de portion : saisis la quantité en grammes.",
+        "Protein, carbs and fat cannot exceed 100 g per 100 g": "Protéines, glucides et lipides ne peuvent pas dépasser 100 g pour 100 g.",
+        "Meal not found": "Ce repas n'existe plus."
     ]
     
     private static func message(for status: Int) -> String {

@@ -16,7 +16,7 @@ struct MainTabView: View {
                 DashboardView(selectedTab: $selectedTab)
             }
             Tab("Repas", systemImage: "fork.knife", value: AppTab.meals) {
-                ComingSoonView(title: "Repas", systemImage: "fork.knife")
+                MealsView()
             }
             Tab("Activités", systemImage: "figure.run", value: AppTab.activities) {
                 ComingSoonView(title: "Activités", systemImage: "figure.run")

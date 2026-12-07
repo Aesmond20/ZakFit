@@ -31,6 +31,30 @@ enum Formatters {
     static func apiDay(_ text: String) -> Date? {
         apiDayFormatter.date(from: text)
     }
+    
+    static func apiDayString(_ date: Date) -> String {
+        apiDayFormatter.string(from: date)
+    }
+
+    static func relativeDay(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "Aujourd'hui" }
+        if calendar.isDateInYesterday(date) { return "Hier" }
+        let text = date.formatted(.dateTime.weekday(.wide).locale(locale))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    static func time(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+    }
+
+    static func kcal(_ value: Double) -> String {
+        "\(number(Int(value.rounded()))) kcal"
+    }
+
+    static func grams(_ value: Double) -> String {
+        "\(decimal(value)) g"
+    }
 
     private static let apiDayFormatter: DateFormatter = {
         let formatter = DateFormatter()

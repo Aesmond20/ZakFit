@@ -23,6 +23,17 @@ enum Validator {
         Int(text.filter { !$0.isWhitespace })
     }
     
+    static let quantityRange = 0.1...5000.0
+    static let mealFoodsMax = 30
+    static let foodNameMaxLength = 100
+    static let foodKcalRange = 0.0...900.0
+    static let macroPer100gRange = 0.0...100.0
+    static let portionRange = 0.1...2000.0
+
+    static func decimal(from text: String) -> Double? {
+        Double(text.filter { !$0.isWhitespace }.replacingOccurrences(of: ",", with: "."))
+    }
+    
     static func isValidEmail(_ email: String) -> Bool {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"#, options: .regularExpression) != nil
