@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Types d'activité et séances
 struct ActivityService {
     private let client = APIClient.shared
 
@@ -15,7 +14,6 @@ struct ActivityService {
         try await client.get("activity-types")
     }
     
-    /// Séances filtrées et triées par l'API
     func list(_ filters: ActivityFilters) async throws -> [Activity] {
         try await client.get("activities", query: filters.queryItems)
     }

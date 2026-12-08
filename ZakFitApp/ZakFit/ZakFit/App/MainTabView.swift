@@ -22,7 +22,7 @@ struct MainTabView: View {
                 ActivitiesView()
             }
             Tab("Historique", systemImage: "calendar", value: AppTab.history) {
-                ComingSoonView(title: "Historique", systemImage: "calendar")
+                HistoryView()
             }
             Tab("Profil", systemImage: "person", value: AppTab.profile) {
                 ProfileView()

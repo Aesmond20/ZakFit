@@ -19,10 +19,6 @@ enum Validator {
     static let weeklyCaloriesRange = 0...20000
     static let weeklyMinutesRange = 0...5000
 
-    static func integer(from text: String) -> Int? {
-        Int(text.filter { !$0.isWhitespace })
-    }
-    
     static let quantityRange = 0.1...5000.0
     static let mealFoodsMax = 30
     static let foodNameMaxLength = 100
@@ -36,6 +32,13 @@ enum Validator {
     
     static let activityDurationRange = 1...600
     static let activityCaloriesRange = 0...5000
+    
+    static let historyMaxDays = 92
+    
+    
+    static func integer(from text: String) -> Int? {
+        Int(text.filter { !$0.isWhitespace })
+    }
     
     static func isValidEmail(_ email: String) -> Bool {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)

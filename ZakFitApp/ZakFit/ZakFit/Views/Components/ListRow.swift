@@ -30,6 +30,7 @@ struct ListRow: View {
     var value: String? = nil
     var showsChevron = true
     var style: Style = .row
+    var subtitleColor = Color(.textSecondary)
 
     var body: some View {
         HStack(spacing: style == .card ? AppToken.cardPadding : AppToken.stackSpacing) {
@@ -47,7 +48,7 @@ struct ListRow: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(AppFont.footnote)
-                        .foregroundStyle(Color(.textSecondary))
+                        .foregroundStyle(subtitleColor)
                 }
             }
             .lineLimit(1)

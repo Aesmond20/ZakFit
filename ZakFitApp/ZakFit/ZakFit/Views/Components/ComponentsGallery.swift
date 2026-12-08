@@ -95,6 +95,15 @@ struct ComponentsGallery: View {
                     ProgressBar(progress: 1, status: .exceeded)
                 }
                 
+                group("Chiffres clés") {
+                    StatsRow(items: [
+                        .init(value: "1 993", label: "kcal / jour en moy."),
+                        .init(value: "3", label: "séances"),
+                        .init(value: "130 min", label: "d'activité")
+                    ])
+                    .cardStyle()
+                }
+                
                 group("Grand chiffre, compteur, bouton du bas") {
                     DisplayValue(value: "2 140", unit: "kcal / jour")
                     CountStepper(accessibilityLabel: "Séances par semaine", value: $count, range: 0...14)

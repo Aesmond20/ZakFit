@@ -9,25 +9,29 @@ import SwiftUI
 
 struct DaySwitcher: View {
     let title: String
-    let subtitle: String
+    var subtitle: String? = nil
     let canGoForward: Bool
+    var previousLabel = "Jour précédent"
+    var nextLabel = "Jour suivant"
     let onPrevious: () -> Void
     let onNext: () -> Void
 
     var body: some View {
         HStack {
-            arrow("chevron.left", label: "Jour précédent", action: onPrevious)
+            arrow("chevron.left", label: previousLabel, action: onPrevious)
             Spacer()
             VStack(spacing: AppToken.Primitive.spacing05) {
                 Text(title)
                     .font(AppFont.headline)
                     .foregroundStyle(Color(.ink))
-                Text(subtitle)
-                    .font(AppFont.footnote)
-                    .foregroundStyle(Color(.textSecondary))
+                if let subtitle {
+                    Text(subtitle)
+                        .font(AppFont.footnote)
+                        .foregroundStyle(Color(.textSecondary))
+                }
             }
             Spacer()
-            arrow("chevron.right", label: "Jour suivant", action: onNext)
+            arrow("chevron.right", label: nextLabel, action: onNext)
                 .disabled(!canGoForward)
                 .opacity(canGoForward ? 1 : AppToken.disabledOpacity)
         }

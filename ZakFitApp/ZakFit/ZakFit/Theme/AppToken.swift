@@ -52,6 +52,7 @@ enum AppToken {
     static let chartHeight: CGFloat = 92
     static let chartBarWidth = Primitive.spacing6
     static let legendDotSize = Primitive.spacing2
+    static let calendarDaySize = Primitive.spacing8
 
     enum Primitive {
         static let spacing0: CGFloat = 0

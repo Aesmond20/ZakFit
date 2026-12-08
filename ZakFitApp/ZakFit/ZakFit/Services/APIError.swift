@@ -49,7 +49,9 @@ enum APIError: LocalizedError {
         "Meal not found": "Ce repas n'existe plus.",
         "Unknown activity type": "Ce type d'activité n'existe plus.",
         "Activity not found": "Cette séance n'existe plus.",
-        "from must be on or before to": "La date de début doit être avant la date de fin."
+        "from must be on or before to": "La date de début doit être avant la date de fin.",
+        "The period cannot exceed 92 days": "La période ne peut pas dépasser 92 jours.",
+        "from and to are required (YYYY-MM-DD)": "Choisis une date de début et une date de fin."
     ]
     
     private static func message(for status: Int) -> String {

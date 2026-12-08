@@ -63,6 +63,37 @@ enum Formatters {
     static func minutes(_ value: Int) -> String {
         "\(number(value)) min"
     }
+    
+    static func dayNumber(_ date: Date) -> String {
+        date.formatted(.dateTime.day().locale(locale))
+    }
+
+    static func monthYear(_ date: Date) -> String {
+        let text = date.formatted(.dateTime.month(.wide).year().locale(locale))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    static func period(from: Date, to: Date) -> String {
+        let calendar = Calendar.current
+        let dayMonth = Date.FormatStyle.dateTime.day().month(.wide).locale(locale)
+        if calendar.isDate(from, inSameDayAs: to) {
+            return to.formatted(dayMonth)
+        }
+        if calendar.isDate(from, equalTo: to, toGranularity: .month) {
+            return "\(dayNumber(from)) – \(to.formatted(dayMonth))"
+        }
+        if calendar.isDate(from, equalTo: to, toGranularity: .year) {
+            return "\(from.formatted(dayMonth)) – \(to.formatted(dayMonth))"
+        }
+        let full = Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(locale)
+        return "\(from.formatted(full)) – \(to.formatted(full))"
+    }
+
+    static func hoursMinutes(_ totalMinutes: Int) -> String {
+        guard totalMinutes >= 60 else { return minutes(totalMinutes) }
+        let rest = totalMinutes % 60
+        return rest == 0 ? "\(totalMinutes / 60) h" : "\(totalMinutes / 60) h \(String(format: "%02d", rest))"
+    }
 
     private static let apiDayFormatter: DateFormatter = {
         let formatter = DateFormatter()

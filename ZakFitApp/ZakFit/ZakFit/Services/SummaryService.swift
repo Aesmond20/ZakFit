@@ -18,4 +18,11 @@ struct SummaryService {
     func week() async throws -> WeekSummary {
         try await client.get("summary/week")
     }
+    
+    func history(from: Date, to: Date) async throws -> History {
+        try await client.get("summary/history", query: [
+            URLQueryItem(name: "from", value: Formatters.apiDayString(from)),
+            URLQueryItem(name: "to", value: Formatters.apiDayString(to))
+        ])
+    }
 }
