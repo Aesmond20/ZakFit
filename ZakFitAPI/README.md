@@ -1,27 +1,21 @@
 # ZakFitAPI
 
-💧 A project built with the Vapor web framework.
+API Vapor de ZakFit. L'installation complète (base de données, `.env`, lancement, tests, comptes) est décrite dans le [README à la racine du dépôt](../README.md).
 
-## Getting Started
+## En bref
 
-To build the project using the Swift Package Manager, run the following command in the terminal from the root of the project:
-```bash
-swift build
-```
+- Adresse : `http://127.0.0.1:8080`
+- Lancement : ouvrir `Package.swift` dans Xcode, Working Directory du schéma = ce dossier, puis ⌘R
+- Tests : ⌘U (base `zakfit_test`)
+- Documentation des routes : [`openapi.yaml`](openapi.yaml)
+- Collection Postman : `ZakFit.postman_collection.json`
 
-To run the project and start the server, use the following command:
-```bash
-swift run
-```
+## Organisation
 
-To execute tests, use the following command:
-```bash
-swift test
-```
-
-### See more
-
-- [Vapor Website](https://vapor.codes)
-- [Vapor Documentation](https://docs.vapor.codes)
-- [Vapor GitHub](https://github.com/vapor)
-- [Vapor Community maintained packages](https://github.com/vapor-community)
+| Dossier | Contenu |
+| --- | --- |
+| `Sources/ZakFitAPI/Controllers/` | Routes, une `RouteCollection` par ressource |
+| `Sources/ZakFitAPI/DTOs/` | Données reçues et renvoyées, un DTO par fichier |
+| `Sources/ZakFitAPI/Models/` | Modèles Fluent et leurs enums |
+| `Sources/ZakFitAPI/Utilities/` | Jours en heure de Paris, calcul de l'objectif calorique, messages de motivation |
+| `Tests/ZakFitAPITests/` | Tests des routes et des calculs |
