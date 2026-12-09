@@ -67,7 +67,7 @@ struct LoginView: View {
                     Text("Se connecter")
                 }
             }
-            .buttonStyle(.primary)
+            .buttonStyle(PrimaryButtonStyle())
             .disabled(viewModel.isLoading)
 
             HStack(spacing: AppToken.Primitive.spacing1) {
@@ -79,7 +79,7 @@ struct LoginView: View {
                 } label: {
                     Text("Créer un compte").underline()
                 }
-                .buttonStyle(.link)
+                .buttonStyle(LinkButtonStyle())
             }
         }
         .padding(.horizontal, AppToken.screenPadding)

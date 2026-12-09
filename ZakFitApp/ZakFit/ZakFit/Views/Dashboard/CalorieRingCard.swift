@@ -47,7 +47,7 @@ struct CalorieRingCard: View {
 
             HStack(spacing: AppToken.sectionSpacing) {
                 stat(Formatters.number(consumed), label: "mangées")
-                stat(target.map { Formatters.number($0) } ?? "—", label: "objectif")
+                stat(targetText, label: "objectif")
                 stat(Formatters.number(burned), label: "dépensées")
             }
         }
@@ -55,6 +55,13 @@ struct CalorieRingCard: View {
         .padding(AppToken.sectionSpacing)
         .background(Color(.ink), in: .rect(cornerRadius: AppToken.cardCornerRadius, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+
+    private var targetText: String {
+        guard let target else {
+            return "—"
+        }
+        return Formatters.number(target)
     }
 
     private func stat(_ number: String, label: String) -> some View {

@@ -70,7 +70,10 @@ final class ActivitiesViewModel {
     }
 
     var sessionsSubtitle: String {
-        weeklySessionsTarget.map { "sur \($0) · 7 derniers jours" } ?? "7 derniers jours"
+        guard let weeklySessionsTarget else {
+            return "7 derniers jours"
+        }
+        return "sur \(weeklySessionsTarget) · 7 derniers jours"
     }
 
     var sessionsProgress: Double? {
@@ -114,7 +117,10 @@ final class ActivitiesViewModel {
     }
 
     func caloriesText(for activity: Activity) -> String? {
-        activity.caloriesBurned.map { Formatters.kcal(Double($0)) }
+        guard let caloriesBurned = activity.caloriesBurned else {
+            return nil
+        }
+        return Formatters.kcal(Double(caloriesBurned))
     }
 
     private func dayTitle(_ day: Date) -> String {

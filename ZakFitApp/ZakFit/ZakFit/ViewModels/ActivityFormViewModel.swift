@@ -39,7 +39,11 @@ final class ActivityFormViewModel {
         self.types = types
         typeID = activity.type.id
         durationText = String(activity.durationMin)
-        caloriesText = activity.caloriesBurned.map { String($0) } ?? ""
+        if let caloriesBurned = activity.caloriesBurned {
+            caloriesText = String(caloriesBurned)
+        } else {
+            caloriesText = ""
+        }
         performedAt = activity.performedAt
         activityID = activity.id
     }

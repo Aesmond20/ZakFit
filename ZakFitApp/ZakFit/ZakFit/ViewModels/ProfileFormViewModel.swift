@@ -47,8 +47,16 @@ final class ProfileFormViewModel {
         firstName = user.firstName
         lastName = user.lastName
         email = user.email
-        heightText = user.heightCm.map { String($0) } ?? ""
-        weightText = user.weightKg.map { Formatters.decimal($0) } ?? ""
+        if let heightCm = user.heightCm {
+            heightText = String(heightCm)
+        } else {
+            heightText = ""
+        }
+        if let weightKg = user.weightKg {
+            weightText = Formatters.decimal(weightKg)
+        } else {
+            weightText = ""
+        }
         birthDate = user.birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: .now) ?? .now
         sex = user.sex
         healthGoal = user.healthGoal

@@ -27,11 +27,32 @@ final class ProfileViewModel {
 
     func stats(for user: User) -> [Stat] {
         [
-            Stat(id: "taille", value: user.heightCm.map { "\($0) cm" } ?? "—"),
-            Stat(id: "poids", value: user.weightKg.map { "\(Formatters.decimal($0)) kg" } ?? "—"),
-            Stat(id: "âge", value: age(of: user).map { "\($0) ans" } ?? "—"),
+            Stat(id: "taille", value: heightText(of: user)),
+            Stat(id: "poids", value: weightText(of: user)),
+            Stat(id: "âge", value: ageText(of: user)),
             Stat(id: "sexe", value: user.sex?.label ?? "—")
         ]
+    }
+
+    private func heightText(of user: User) -> String {
+        guard let heightCm = user.heightCm else {
+            return "—"
+        }
+        return "\(heightCm) cm"
+    }
+
+    private func weightText(of user: User) -> String {
+        guard let weightKg = user.weightKg else {
+            return "—"
+        }
+        return "\(Formatters.decimal(weightKg)) kg"
+    }
+
+    private func ageText(of user: User) -> String {
+        guard let years = age(of: user) else {
+            return "—"
+        }
+        return "\(years) ans"
     }
 
     func preferencesText(for user: User) -> String {

@@ -64,7 +64,12 @@ final class MealsViewModel {
     var meals: [Meal] { dayMeals?.meals ?? [] }
     private var consumed: Nutrition { dayMeals?.totals ?? .zero }
     var consumedKcal: Int { Int(consumed.kcal.rounded()) }
-    var targetText: String { targetKcal.map { "sur \(Formatters.number($0)) kcal" } ?? "kcal" }
+    var targetText: String {
+        guard let targetKcal else {
+            return "kcal"
+        }
+        return "sur \(Formatters.number(targetKcal)) kcal"
+    }
 
     var progress: Double? {
         guard let targetKcal, targetKcal > 0 else { return nil }

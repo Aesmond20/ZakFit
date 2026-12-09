@@ -36,9 +36,12 @@ struct SummaryController: RouteCollection {
         let goal = try await findGoal(userID: userID, on: req.db)
 
         let consumed = nutrition.totals.rounded()
-        let target = goal.map { goal in
-            NutritionDTO(kcal: Double(goal.dailyCalories), protein: Double(goal.proteinG),
-                         carbs: Double(goal.carbsG), fat: Double(goal.fatG))
+        var target: NutritionDTO?
+        var remainingKcal: Int?
+        if let goal {
+            target = NutritionDTO(kcal: Double(goal.dailyCalories), protein: Double(goal.proteinG),
+                                  carbs: Double(goal.carbsG), fat: Double(goal.fatG))
+            remainingKcal = goal.dailyCalories - Int(consumed.kcal)
         }
         let messages = MessageBuilder.messages(
             consumedKcal: Int(consumed.kcal),
@@ -53,7 +56,7 @@ struct SummaryController: RouteCollection {
             mealCount: nutrition.mealCount,
             consumed: consumed,
             target: target,
-            remainingKcal: goal.map { $0.dailyCalories - Int(consumed.kcal) },
+            remainingKcal: remainingKcal,
             activity: activity,
             weekActivity: weekActivity,
             messages: messages
@@ -126,10 +129,11 @@ struct SummaryController: RouteCollection {
     }
 
     private func weeklyTarget(_ goal: Goal?) -> WeeklyTargetDTO? {
-        goal.map { goal in
-            WeeklyTargetDTO(dailyCalories: goal.dailyCalories, sessions: goal.weeklySessions,
-                            caloriesBurned: goal.weeklyCaloriesBurned, activeMinutes: goal.weeklyActiveMinutes)
+        guard let goal else {
+            return nil
         }
+        return WeeklyTargetDTO(dailyCalories: goal.dailyCalories, sessions: goal.weeklySessions,
+                               caloriesBurned: goal.weeklyCaloriesBurned, activeMinutes: goal.weeklyActiveMinutes)
     }
 
     // MARK: - Requêtes SQL en dur

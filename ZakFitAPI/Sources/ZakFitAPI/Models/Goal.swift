@@ -63,13 +63,17 @@ extension Goal {
         let categories = try ($activityCategories.value ?? [])
             .map { try $0.toDTO() }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        var roundedBMR: Int?
+        if let bmr {
+            roundedBMR = Int(bmr.rounded())
+        }
         
         return GoalDTO(
             id: try requireID(),
             calorieMode: calorieMode,
             activityLevel: activityLevel,
             dailyCalories: dailyCalories,
-            bmr: bmr.map { Int($0.rounded()) },
+            bmr: roundedBMR,
             proteinG: proteinG,
             carbsG: carbsG,
             fatG: fatG,

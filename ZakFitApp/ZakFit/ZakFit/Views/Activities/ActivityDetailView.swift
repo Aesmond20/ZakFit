@@ -54,7 +54,7 @@ struct ActivityDetailView: View {
             Button("Supprimer l'activité") {
                 isConfirmingDelete = true
             }
-            .buttonStyle(.destructive)
+            .buttonStyle(SecondaryButtonStyle(isDestructive: true))
             .disabled(viewModel.isDeleting)
             .padding(.horizontal, AppToken.screenPadding)
             .padding(.top, AppToken.Primitive.spacing2)

@@ -189,12 +189,11 @@ final class HistoryViewModel {
     var bars: [DayBar] {
         (history?.days ?? []).compactMap { totals in
             guard let date = Formatters.apiDay(totals.date) else { return nil }
-            let style: DayBar.Style = if date > today {
-                .upcoming
+            var style = DayBar.Style.inTarget
+            if date > today {
+                style = .upcoming
             } else if let targetKcal, totals.kcalConsumed > targetKcal {
-                .over
-            } else {
-                .inTarget
+                style = .over
             }
             return DayBar(id: totals.date, letter: Formatters.weekdayLetter(date),
                           kcal: totals.kcalConsumed, style: style)
@@ -205,7 +204,10 @@ final class HistoryViewModel {
     var dayRows: [DayRow] {
         (history?.days ?? []).reversed().compactMap { totals in
             guard let date = Formatters.apiDay(totals.date), date <= today else { return nil }
-            let gap = targetKcal.map { totals.kcalConsumed - $0 } ?? 0
+            var gap = 0
+            if let targetKcal {
+                gap = totals.kcalConsumed - targetKcal
+            }
             let isOver = totals.mealCount > 0 && gap > 0
             return DayRow(
                 id: totals.date,
@@ -241,12 +243,11 @@ final class HistoryViewModel {
         (history?.days ?? []).compactMap { totals in
             guard let date = Formatters.apiDay(totals.date) else { return nil }
             let isFuture = date > today
-            let status: CalendarDay.Status = if totals.mealCount == 0 || isFuture {
-                .none
+            var status = CalendarDay.Status.logged
+            if totals.mealCount == 0 || isFuture {
+                status = .none
             } else if let targetKcal {
-                totals.kcalConsumed > targetKcal ? .over : .inTarget
-            } else {
-                .logged
+                status = totals.kcalConsumed > targetKcal ? .over : .inTarget
             }
             return CalendarDay(id: totals.date, date: date, number: Formatters.dayNumber(date),
                                status: status, isToday: calendar.isDateInToday(date), isFuture: isFuture)
@@ -254,11 +255,12 @@ final class HistoryViewModel {
     }
 
     func accessibilityLabel(for day: CalendarDay) -> String {
-        let status = switch day.status {
-        case .inTarget: "objectif respecté"
-        case .over: "objectif dépassé"
-        case .logged: "repas notés"
-        case .none: "aucun repas"
+        var status = ""
+        switch day.status {
+        case .inTarget: status = "objectif respecté"
+        case .over: status = "objectif dépassé"
+        case .logged: status = "repas notés"
+        case .none: status = "aucun repas"
         }
         return "\(Formatters.longDay(day.date)), \(status)"
     }

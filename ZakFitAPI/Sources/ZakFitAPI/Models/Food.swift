@@ -75,11 +75,13 @@ extension Food {
 }
 
 // MARK: - Aliments visibles par un utilisateur
-extension QueryBuilder where Model == Food {
-    func visible(to userID: UUID) -> QueryBuilder<Food> {
-        group(.or) { group in
-            group.filter(\.$user.$id == nil)
-                .filter(\.$user.$id == userID)
-        }
+extension Food {
+    /// Aliments de base (sans propriétaire) + aliments perso de l'utilisateur, jamais ceux des autres
+    static func queryVisible(to userID: UUID, on database: any Database) -> QueryBuilder<Food> {
+        Food.query(on: database)
+            .group(.or) { group in
+                group.filter(\.$user.$id == nil)
+                    .filter(\.$user.$id == userID)
+            }
     }
 }

@@ -53,20 +53,9 @@ struct CalorieGoalView: View {
         .onChange(of: viewModel.targetCalories) { viewModel.caloriesChanged() }
     }
 
-    /// Une macro tapée par l'utilisateur devient la nouvelle référence de la répartition.
-    private func macroBinding(_ keyPath: ReferenceWritableKeyPath<CalorieGoalViewModel, String>) -> Binding<String> {
-        Binding(
-            get: { viewModel[keyPath: keyPath] },
-            set: { text in
-                viewModel[keyPath: keyPath] = text
-                viewModel.macrosEdited()
-            }
-        )
-    }
-
     private var resultCard: some View {
         VStack(alignment: .leading, spacing: AppToken.Primitive.spacing2) {
-            DisplayValue(value: viewModel.automaticCalories.map { Formatters.number($0) } ?? "—",
+            DisplayValue(value: viewModel.automaticCaloriesText,
                          unit: "kcal / jour")
             Text(viewModel.automaticExplanation)
                 .font(AppFont.footnote)
@@ -124,11 +113,11 @@ struct CalorieGoalView: View {
     private var macros: some View {
         TitledSection(title: "Répartition des macros") {
             HStack(alignment: .top, spacing: AppToken.stackSpacing) {
-                FormField(label: "Protéines (g)", placeholder: "120", text: macroBinding(\.proteinText),
+                FormField(label: "Protéines (g)", placeholder: "120", text: $viewModel.proteinText,
                           error: viewModel.proteinError, keyboard: .numberPad)
-                FormField(label: "Glucides (g)", placeholder: "250", text: macroBinding(\.carbsText),
+                FormField(label: "Glucides (g)", placeholder: "250", text: $viewModel.carbsText,
                           error: viewModel.carbsError, keyboard: .numberPad)
-                FormField(label: "Lipides (g)", placeholder: "73", text: macroBinding(\.fatText),
+                FormField(label: "Lipides (g)", placeholder: "73", text: $viewModel.fatText,
                           error: viewModel.fatError, keyboard: .numberPad)
             }
             Text(viewModel.macrosSummary)

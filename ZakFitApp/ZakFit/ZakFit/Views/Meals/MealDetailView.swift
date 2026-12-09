@@ -68,7 +68,7 @@ struct MealDetailView: View {
             Button("Supprimer le repas") {
                 isConfirmingDelete = true
             }
-            .buttonStyle(.destructive)
+            .buttonStyle(SecondaryButtonStyle(isDestructive: true))
             .disabled(viewModel.isDeleting)
             .padding(.horizontal, AppToken.screenPadding)
             .padding(.top, AppToken.Primitive.spacing2)

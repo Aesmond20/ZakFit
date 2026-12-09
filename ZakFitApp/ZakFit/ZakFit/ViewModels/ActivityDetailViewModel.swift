@@ -47,7 +47,17 @@ final class ActivityDetailViewModel {
     }
 
     var caloriesValue: String {
-        activity.caloriesBurned.map { Formatters.number($0) } ?? "—"
+        guard let caloriesBurned = activity.caloriesBurned else {
+            return "—"
+        }
+        return Formatters.number(caloriesBurned)
+    }
+
+    private var caloriesRowValue: String {
+        guard let caloriesBurned = activity.caloriesBurned else {
+            return "Non renseignées"
+        }
+        return Formatters.kcal(Double(caloriesBurned))
     }
 
     var rows: [Row] {
@@ -55,7 +65,7 @@ final class ActivityDetailViewModel {
             Row(id: "Type", value: activity.type.name),
             Row(id: "Catégorie", value: activity.type.category),
             Row(id: "Durée", value: Formatters.minutes(activity.durationMin)),
-            Row(id: "Calories brûlées", value: activity.caloriesBurned.map { Formatters.kcal(Double($0)) } ?? "Non renseignées"),
+            Row(id: "Calories brûlées", value: caloriesRowValue),
             Row(id: "Date", value: Formatters.shortDateTime(activity.performedAt))
         ]
     }

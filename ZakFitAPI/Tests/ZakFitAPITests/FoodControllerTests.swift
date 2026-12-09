@@ -62,18 +62,23 @@ struct FoodControllerTests {
         }
     }
 
-    @Test("200 : « oeuf » trouve « Œuf » (ligature écrite ou non)", arguments: ["oeuf", "œuf", "OEUF"])
-    func searchMatchesLigatures(search: String) async throws {
+    @Test("200 : « oeuf », « œuf » et « OEUF » trouvent « Œuf »")
+    func searchMatchesLigatures() async throws {
         try await withTestApp { app in
             let token = try await loginToken(email: "hugo.bernard@email.fr", app: app)
 
-            try await app.testing().test(.GET, "foods?search=\(search)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "", beforeRequest: { req in
-                req.headers.bearerAuthorization = BearerAuthorization(token: token)
-            }, afterResponse: { res async throws in
-                #expect(res.status == .ok)
-                let foods = try res.content.decode([FoodDTO].self)
-                #expect(foods.map(\.name).contains("Œuf"))
-            })
+            for search in ["oeuf", "œuf", "OEUF"] {
+                // « œ » doit être encodé dans l'URL
+                let path = "foods?search=\(search)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+
+                try await app.testing().test(.GET, path, beforeRequest: { req in
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                }, afterResponse: { res async throws in
+                    #expect(res.status == .ok)
+                    let foods = try res.content.decode([FoodDTO].self)
+                    #expect(foods.map(\.name).contains("Œuf"))
+                })
+            }
         }
     }
 

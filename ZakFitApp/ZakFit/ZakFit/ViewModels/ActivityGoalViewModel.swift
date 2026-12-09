@@ -36,11 +36,15 @@ final class ActivityGoalViewModel {
     func loadCategories() async {
         do {
             let types = try await activityService.types()
-            var seen = Set<UUID>()
-            categories = types
-                .filter { seen.insert($0.categoryID).inserted }
-                .map { ActivityCategory(id: $0.categoryID, name: $0.category) }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            // Une catégorie par type d'activité : on garde chaque catégorie une seule fois.
+            var uniqueCategories: [ActivityCategory] = []
+            for type in types {
+                let alreadyAdded = uniqueCategories.contains { $0.id == type.categoryID }
+                if !alreadyAdded {
+                    uniqueCategories.append(ActivityCategory(id: type.categoryID, name: type.category))
+                }
+            }
+            categories = uniqueCategories.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             errorMessage = error.localizedDescription
         }

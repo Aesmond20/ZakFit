@@ -20,10 +20,10 @@ struct ComponentsGallery: View {
             VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
                 group("Boutons") {
                     Button("Ajouter un repas", systemImage: "plus") {}
-                        .buttonStyle(.primary)
-                    Button("Libellé") {}.buttonStyle(.secondary)
-                    Button("Supprimer") {}.buttonStyle(.destructive)
-                    Button("Pas encore de compte ? Inscris-toi") {}.buttonStyle(.link)
+                        .buttonStyle(PrimaryButtonStyle())
+                    Button("Libellé") {}.buttonStyle(SecondaryButtonStyle())
+                    Button("Supprimer") {}.buttonStyle(SecondaryButtonStyle(isDestructive: true))
+                    Button("Pas encore de compte ? Inscris-toi") {}.buttonStyle(LinkButtonStyle())
                 }
 
                 group("Champs") {

@@ -79,7 +79,12 @@ final class HistoryDayViewModel {
         return Double(consumedKcal) / Double(targetKcal)
     }
 
-    var isOver: Bool { targetKcal.map { consumedKcal > $0 } ?? false }
+    var isOver: Bool {
+        guard let targetKcal else {
+            return false
+        }
+        return consumedKcal > targetKcal
+    }
 
     var goalText: String? {
         guard let targetKcal else { return nil }
@@ -100,6 +105,9 @@ final class HistoryDayViewModel {
     }
 
     func caloriesText(for activity: Activity) -> String? {
-        activity.caloriesBurned.map { Formatters.kcal(Double($0)) }
+        guard let caloriesBurned = activity.caloriesBurned else {
+            return nil
+        }
+        return Formatters.kcal(Double(caloriesBurned))
     }
 }

@@ -25,8 +25,8 @@ final class CalorieGoalViewModel {
 
     let bmr: Double?
     private let goal: Goal?
-    /// Macros de référence et objectif calorique pour lequel elles ont été choisies
-    @ObservationIgnored private var macroBase: (kcal: Int, protein: Int, carbs: Int, fat: Int)?
+    /// Dernier objectif calorique valide : sert de référence quand il change
+    private var lastCalories: Int?
     private let service = GoalService()
 
     private static let defaultSplit = (protein: 0.2, carbs: 0.5, fat: 0.3)
@@ -39,56 +39,70 @@ final class CalorieGoalViewModel {
         self.bmr = bmr
         mode = goal?.calorieMode ?? (bmr == nil ? .manual : .automatic)
         activityLevel = level
-        manualCaloriesText = goal.map { String($0.dailyCalories) } ?? ""
 
         if let goal {
+            manualCaloriesText = String(goal.dailyCalories)
             proteinText = String(goal.proteinG)
             carbsText = String(goal.carbsG)
             fatText = String(goal.fatG)
         } else {
-            let kcal = Double(bmr.map { CalorieCalculator.dailyCalories(bmr: $0, activityLevel: level) }
-                ?? Self.defaultCalories)
+            manualCaloriesText = ""
+            var kcal = Double(Self.defaultCalories)
+            if let bmr {
+                kcal = Double(CalorieCalculator.dailyCalories(bmr: bmr, activityLevel: level))
+            }
             proteinText = String(Int((kcal * Self.defaultSplit.protein / Double(CalorieCalculator.proteinKcalPerGram)).rounded()))
             carbsText = String(Int((kcal * Self.defaultSplit.carbs / Double(CalorieCalculator.carbsKcalPerGram)).rounded()))
             fatText = String(Int((kcal * Self.defaultSplit.fat / Double(CalorieCalculator.fatKcalPerGram)).rounded()))
         }
-        macroBase = currentMacroBase()
+        if let calories = targetCalories, Validator.dailyCaloriesRange.contains(calories) {
+            lastCalories = calories
+        }
     }
 
     // MARK: - Macros qui suivent l'objectif calorique
     /// Objectif calorique affiché : calculé (automatique) ou saisi (manuel)
     var targetCalories: Int? {
-        mode == .manual ? Validator.integer(from: manualCaloriesText) : automaticCalories
+        if mode == .manual {
+            return Validator.integer(from: manualCaloriesText)
+        }
+        return automaticCalories
     }
 
     /// L'objectif calorique a changé : les macros gardent leur répartition (ex. 20 / 50 / 30 %).
     func caloriesChanged() {
-        guard let kcal = targetCalories, Validator.dailyCaloriesRange.contains(kcal),
-              let base = macroBase, base.kcal > 0
-        else { return }
-        let ratio = Double(kcal) / Double(base.kcal)
-        proteinText = String(Int((Double(base.protein) * ratio).rounded()))
-        carbsText = String(Int((Double(base.carbs) * ratio).rounded()))
-        fatText = String(Int((Double(base.fat) * ratio).rounded()))
+        guard let newCalories = targetCalories, Validator.dailyCaloriesRange.contains(newCalories) else {
+            return
+        }
+        if let oldCalories = lastCalories, oldCalories > 0 {
+            let ratio = Double(newCalories) / Double(oldCalories)
+            proteinText = scaledGrams(proteinText, by: ratio)
+            carbsText = scaledGrams(carbsText, by: ratio)
+            fatText = scaledGrams(fatText, by: ratio)
+        }
+        lastCalories = newCalories
     }
 
-    /// L'utilisateur a modifié une macro : ses valeurs deviennent la nouvelle référence.
-    func macrosEdited() {
-        macroBase = currentMacroBase()
-    }
-
-    private func currentMacroBase() -> (kcal: Int, protein: Int, carbs: Int, fat: Int)? {
-        let kcal = targetCalories.flatMap { Validator.dailyCaloriesRange.contains($0) ? $0 : nil } ?? macroBase?.kcal
-        guard let kcal else { return nil }
-        return (kcal,
-                Validator.integer(from: proteinText) ?? 0,
-                Validator.integer(from: carbsText) ?? 0,
-                Validator.integer(from: fatText) ?? 0)
+    private func scaledGrams(_ text: String, by ratio: Double) -> String {
+        guard let grams = Validator.integer(from: text) else {
+            return text
+        }
+        return String(Int((Double(grams) * ratio).rounded()))
     }
 
     // MARK: - Affichage en temps réel
     var automaticCalories: Int? {
-        bmr.map { CalorieCalculator.dailyCalories(bmr: $0, activityLevel: activityLevel) }
+        guard let bmr else {
+            return nil
+        }
+        return CalorieCalculator.dailyCalories(bmr: bmr, activityLevel: activityLevel)
+    }
+
+    var automaticCaloriesText: String {
+        guard let automaticCalories else {
+            return "—"
+        }
+        return Formatters.number(automaticCalories)
     }
 
     var automaticExplanation: String {

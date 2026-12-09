@@ -50,8 +50,14 @@ struct ActivityController: RouteCollection {
             query.filter(\.$durationMin >= minDuration)
         }
 
-        let start = try params.from.map { try ParisCalendar.dayRange(for: $0).start }
-        let end = try params.to.map { try ParisCalendar.dayRange(for: $0).end }
+        var start: Date?
+        if let from = params.from {
+            start = try ParisCalendar.dayRange(for: from).start
+        }
+        var end: Date?
+        if let to = params.to {
+            end = try ParisCalendar.dayRange(for: to).end
+        }
         if let start, let end, start >= end {
             throw Abort(.badRequest, reason: "from must be on or before to")
         }

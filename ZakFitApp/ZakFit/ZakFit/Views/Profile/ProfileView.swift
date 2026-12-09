@@ -98,7 +98,7 @@ struct ProfileView: View {
             Button("Se déconnecter") {
                 session.signOut()
             }
-            .buttonStyle(.destructive)
+            .buttonStyle(SecondaryButtonStyle(isDestructive: true))
         }
     }
 }

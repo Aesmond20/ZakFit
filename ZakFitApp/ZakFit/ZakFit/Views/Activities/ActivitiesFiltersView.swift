@@ -84,7 +84,7 @@ struct ActivityFiltersView: View {
                 Button("Tout réinitialiser") {
                     viewModel.reset()
                 }
-                .buttonStyle(.link)
+                .buttonStyle(LinkButtonStyle())
                 .frame(maxWidth: .infinity)
                 .background(Color(.surface))
             }

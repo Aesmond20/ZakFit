@@ -48,7 +48,12 @@ final class DashboardViewModel {
 
     // MARK: - Carte des calories
     var consumedKcal: Int { Int(day?.consumed.kcal ?? 0) }
-    var targetKcal: Int? { day?.target.map { Int($0.kcal) } }
+    var targetKcal: Int? {
+        guard let target = day?.target else {
+            return nil
+        }
+        return Int(target.kcal)
+    }
     var burnedKcal: Int { day?.activity.caloriesBurned ?? 0 }
     var isOverTarget: Bool { (day?.remainingKcal ?? 0) < 0 }
 
@@ -92,14 +97,16 @@ final class DashboardViewModel {
     var weekBars: [DayBar] {
         guard let week else { return [] }
         return week.days.map { totals in
-            let style: DayBar.Style = if totals.date == day?.date {
-                .today
+            var style = DayBar.Style.inTarget
+            if totals.date == day?.date {
+                style = .today
             } else if let target = weekTargetKcal, totals.kcalConsumed > target {
-                .over
-            } else {
-                .inTarget
+                style = .over
             }
-            let letter = Formatters.apiDay(totals.date).map { Formatters.weekdayLetter($0) } ?? ""
+            var letter = ""
+            if let date = Formatters.apiDay(totals.date) {
+                letter = Formatters.weekdayLetter(date)
+            }
             return DayBar(id: totals.date, letter: letter, kcal: totals.kcalConsumed, style: style)
         }
     }

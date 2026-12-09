@@ -94,7 +94,7 @@ struct ProfileCompletionView: View {
                     Text("C'est parti")
                 }
             }
-            .buttonStyle(.primary)
+            .buttonStyle(PrimaryButtonStyle())
             .disabled(viewModel.isSaving)
             .padding(.horizontal, AppToken.screenPadding)
             .padding(.top, AppToken.Primitive.spacing2)

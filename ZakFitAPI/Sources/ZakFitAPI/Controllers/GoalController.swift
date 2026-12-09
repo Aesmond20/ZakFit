@@ -39,10 +39,12 @@ struct GoalController: RouteCollection {
         let dailyCalories = try dailyCalories(for: dto, user: user)
 
         let categoryIDs = Set(dto.activityCategoryIDs)
-        let categories: [ActivityCategory] = if categoryIDs.isEmpty {
-            []
+        // Constante (et pas var) : elle est lue dans la transaction plus bas
+        let categories: [ActivityCategory]
+        if categoryIDs.isEmpty {
+            categories = []
         } else {
-            try await ActivityCategory.query(on: req.db)
+            categories = try await ActivityCategory.query(on: req.db)
                 .filter(\.$id ~~ Array(categoryIDs))
                 .all()
         }

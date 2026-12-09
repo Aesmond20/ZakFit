@@ -49,9 +49,21 @@ struct ListRow: View {
                     .font(style == .card ? AppFont.headline : AppFont.body)
                     .foregroundStyle(Color(.ink))
                 if subtitle != nil || subtitleAlert != nil {
-                    subtitleText
-                        .font(AppFont.footnote)
-                        .foregroundStyle(Color(.textSecondary))
+                    HStack(spacing: 0) {
+                        if let subtitle {
+                            Text(subtitle)
+                                .foregroundStyle(Color(.textSecondary))
+                        }
+                        if subtitle != nil && subtitleAlert != nil {
+                            Text(" · ")
+                                .foregroundStyle(Color(.textSecondary))
+                        }
+                        if let subtitleAlert {
+                            Text(subtitleAlert)
+                                .foregroundStyle(Color(.danger))
+                        }
+                    }
+                    .font(AppFont.footnote)
                 }
             }
             .lineLimit(1)
@@ -74,16 +86,5 @@ struct ListRow: View {
         .padding(.vertical, style == .row ? verticalPadding : 0)
         .frame(minHeight: AppToken.minimumTapSize)
         .contentShape(.rect)
-    }
-
-    private var subtitleText: Text {
-        switch (subtitle, subtitleAlert) {
-        case let (subtitle?, alert?):
-            Text("\(subtitle) · \(Text(alert).foregroundStyle(Color(.danger)))")
-        case let (nil, alert?):
-            Text(alert).foregroundStyle(Color(.danger))
-        default:
-            Text(subtitle ?? "")
-        }
     }
 }

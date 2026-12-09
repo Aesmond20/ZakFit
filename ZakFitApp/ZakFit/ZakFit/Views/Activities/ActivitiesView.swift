@@ -132,7 +132,7 @@ struct ActivitiesView: View {
             Button("Réinitialiser les filtres") {
                 Task { await viewModel.resetFilters() }
             }
-            .buttonStyle(.secondary)
+            .buttonStyle(SecondaryButtonStyle())
         } else {
             EmptyState(systemImage: "figure.run", title: "Aucune activité",
                        message: "Ajoute ta première séance pour suivre tes efforts de la semaine.")

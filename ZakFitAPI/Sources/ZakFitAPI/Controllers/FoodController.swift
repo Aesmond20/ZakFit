@@ -25,8 +25,7 @@ struct FoodController: RouteCollection {
         let search = (req.query[String.self, at: "search"] ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         
-        let query = Food.query(on: req.db)
-            .visible(to: userID)
+        let query = Food.queryVisible(to: userID, on: req.db)
         
         if !search.isEmpty {
             // « oeuf » doit trouver « Œuf » (et l'inverse) : on cherche aussi chaque orthographe.

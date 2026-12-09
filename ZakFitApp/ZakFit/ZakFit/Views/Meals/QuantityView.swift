@@ -66,7 +66,7 @@ struct QuantityView: View {
 
                 if isInMeal {
                     Button("Retirer du repas", action: onRemove)
-                        .buttonStyle(.destructive)
+                        .buttonStyle(SecondaryButtonStyle(isDestructive: true))
                 }
             }
             .padding(AppToken.screenPadding)

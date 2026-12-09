@@ -51,16 +51,3 @@ struct LinkButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? AppToken.disabledOpacity : 1)
     }
 }
-
-extension ButtonStyle where Self == PrimaryButtonStyle {
-    static var primary: Self { PrimaryButtonStyle() }
-}
-
-extension ButtonStyle where Self == SecondaryButtonStyle {
-    static var secondary: Self { SecondaryButtonStyle() }
-    static var destructive: Self { SecondaryButtonStyle(isDestructive: true) }
-}
-
-extension ButtonStyle where Self == LinkButtonStyle {
-    static var link: Self { LinkButtonStyle() }
-}

@@ -141,9 +141,8 @@ struct MealController: RouteCollection {
     }
     
     private func checkFoods(_ items: [MealFoodInputDTO], userID: UUID, on db: any Database) async throws {
-        let foods = try await Food.query(on: db)
+        let foods = try await Food.queryVisible(to: userID, on: db)
             .filter(\.$id ~~ items.map(\.foodID))
-            .visible(to: userID)
             .all()
         guard foods.count == items.count else {
             throw Abort(.badRequest, reason: "Unknown food")

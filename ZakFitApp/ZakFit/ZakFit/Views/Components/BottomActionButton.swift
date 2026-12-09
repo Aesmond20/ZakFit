@@ -25,7 +25,7 @@ struct BottomActionButton: View {
                 Text(title)
             }
         }
-        .buttonStyle(.primary)
+        .buttonStyle(PrimaryButtonStyle())
         .disabled(isLoading)
         .padding(.horizontal, AppToken.screenPadding)
         .padding(.top, AppToken.Primitive.spacing2)
