@@ -15,7 +15,8 @@ struct WeekChartCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppToken.cardPadding) {
-            ListRow(title: "Calories mangées", subtitle: "Moyenne \(Formatters.number(averageKcal)) kcal / jour")
+            ListRow(title: "Calories mangées", subtitle: "Moyenne \(Formatters.number(averageKcal)) kcal / jour",
+                    verticalPadding: 0)
 
             Chart {
                 ForEach(bars) { bar in

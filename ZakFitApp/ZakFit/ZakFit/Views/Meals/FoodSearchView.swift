@@ -20,6 +20,15 @@ struct FoodSearchView: View {
             VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
                 searchField
 
+                // Créer son aliment reste visible tout en haut, sans avoir à descendre la liste.
+                Button {
+                    isCreatingFood = true
+                } label: {
+                    CardActionRow(title: viewModel.createTitle, systemImage: "plus")
+                }
+                .buttonStyle(.plain)
+                .actionCardStyle()
+
                 if let message = viewModel.errorMessage {
                     MessageBanner(kind: .error, text: message)
                 }
@@ -27,7 +36,7 @@ struct FoodSearchView: View {
                 TitledSection(title: "Résultats", trailing: "\(viewModel.results.count)") {
                     if viewModel.results.isEmpty {
                         if !viewModel.isLoading {
-                            Text("Aucun aliment ne correspond à ta recherche.")
+                            Text(viewModel.emptyText)
                                 .font(AppFont.subheadline)
                                 .foregroundStyle(Color(.textSecondary))
                         }
@@ -46,18 +55,8 @@ struct FoodSearchView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .cardStyle()
+                        .listCardStyle()
                     }
-                }
-
-                VStack(alignment: .leading, spacing: AppToken.stackSpacing) {
-                    Text("Tu ne trouves pas ton aliment ?")
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(Color(.textSecondary))
-                    Button("Créer un aliment personnalisé") {
-                        isCreatingFood = true
-                    }
-                    .buttonStyle(.secondary)
                 }
             }
             .padding(AppToken.screenPadding)

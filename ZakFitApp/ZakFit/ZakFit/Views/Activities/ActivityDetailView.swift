@@ -45,7 +45,7 @@ struct ActivityDetailView: View {
                             }
                         }
                     }
-                    .cardStyle()
+                    .listCardStyle()
                 }
             }
             .padding(AppToken.screenPadding)

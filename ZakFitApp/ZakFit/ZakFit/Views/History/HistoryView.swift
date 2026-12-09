@@ -146,7 +146,7 @@ struct HistoryView: View {
             ListRow(systemImage: "calendar", title: "Chercher une date", subtitle: "Ex. du 1er au 7 novembre")
         }
         .buttonStyle(.plain)
-        .cardStyle()
+        .listCardStyle()
     }
 
     // MARK: - Jour par jour
@@ -157,8 +157,8 @@ struct HistoryView: View {
                     NavigationLink {
                         HistoryDayView(day: row.date)
                     } label: {
-                        ListRow(title: row.title, subtitle: row.subtitle,
-                                value: row.value, subtitleColor: row.isOver ? Color(.danger) : Color(.textSecondary))
+                        ListRow(title: row.title, subtitle: row.subtitle, subtitleAlert: row.overText,
+                                value: row.value)
                     }
                     if row.id != viewModel.dayRows.last?.id {
                         Divider().overlay(Color(.divider))
@@ -166,7 +166,7 @@ struct HistoryView: View {
                 }
             }
             .buttonStyle(.plain)
-            .cardStyle()
+            .listCardStyle()
         }
     }
 

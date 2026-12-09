@@ -80,7 +80,7 @@ struct HistoryDayView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .cardStyle()
+                .listCardStyle()
             }
         }
     }
@@ -106,7 +106,7 @@ struct HistoryDayView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .cardStyle()
+                .listCardStyle()
             }
         }
     }

@@ -119,7 +119,7 @@ struct ActivitiesView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .cardStyle()
+                .listCardStyle()
             }
         }
     }

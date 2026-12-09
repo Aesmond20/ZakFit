@@ -32,7 +32,7 @@ struct HistorySearchView: View {
                         Divider().overlay(Color(.divider))
                         dateRow("Au", selection: $viewModel.to)
                     }
-                    .cardStyle()
+                    .listCardStyle()
 
                     if let error = viewModel.errorMessage {
                         Text(error)
@@ -65,6 +65,7 @@ struct HistorySearchView: View {
             DatePicker(label, selection: selection, in: ...Date.now, displayedComponents: .date)
                 .labelsHidden()
         }
+        .padding(.vertical, AppToken.Primitive.spacing2)
         .frame(minHeight: AppToken.minimumTapSize)
     }
 }

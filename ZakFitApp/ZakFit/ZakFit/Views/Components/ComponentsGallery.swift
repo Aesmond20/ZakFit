@@ -44,8 +44,20 @@ struct ComponentsGallery: View {
                         ListRow(title: "Titre", subtitle: "Sous-titre", value: "Valeur")
                         Divider().overlay(Color(.divider))
                         ListRow(systemImage: "figure.run", title: "Titre", subtitle: "Sous-titre", value: "Valeur")
+                        Divider().overlay(Color(.divider))
+                        ListRow(title: "Samedi 21 novembre", subtitle: "2 activités",
+                                subtitleAlert: "+70 kcal sur l'objectif", value: "2 210 kcal")
                     }
-                    .cardStyle()
+                    .listCardStyle()
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Carte avec une action en bas")
+                            .font(AppFont.body)
+                            .padding(.vertical, AppToken.cardPadding)
+                        Divider().overlay(Color(.divider))
+                        CardActionRow(title: "Modifier mon objectif calorique", systemImage: "pencil")
+                    }
+                    .actionCardStyle()
                 }
 
                 group("Actions rapides") {
@@ -71,7 +83,7 @@ struct ComponentsGallery: View {
                     }
                     SegmentedPicker(options: Sex.allCases, selection: $sex) { $0.label }
                     TitledSection(title: "Titre de section", trailing: "7 derniers jours") {
-                        ListRow(title: "Ligne", value: "Valeur").cardStyle()
+                        ListRow(title: "Ligne", value: "Valeur").listCardStyle()
                     }
                 }
                 

@@ -27,10 +27,13 @@ struct ListRow: View {
     var systemImage: String? = nil
     let title: String
     var subtitle: String? = nil
+    /// Fin du sous-titre mise en rouge (ex. « +70 kcal sur l'objectif »)
+    var subtitleAlert: String? = nil
     var value: String? = nil
     var showsChevron = true
     var style: Style = .row
-    var subtitleColor = Color(.textSecondary)
+    /// Espace au-dessus et au-dessous du texte, pour une ligne dans une `listCardStyle()`
+    var verticalPadding = AppToken.listRowVerticalPadding
 
     var body: some View {
         HStack(spacing: style == .card ? AppToken.cardPadding : AppToken.stackSpacing) {
@@ -45,10 +48,10 @@ struct ListRow: View {
                 Text(title)
                     .font(style == .card ? AppFont.headline : AppFont.body)
                     .foregroundStyle(Color(.ink))
-                if let subtitle {
-                    Text(subtitle)
+                if subtitle != nil || subtitleAlert != nil {
+                    subtitleText
                         .font(AppFont.footnote)
-                        .foregroundStyle(subtitleColor)
+                        .foregroundStyle(Color(.textSecondary))
                 }
             }
             .lineLimit(1)
@@ -68,7 +71,19 @@ struct ListRow: View {
                     .accessibilityHidden(true)
             }
         }
+        .padding(.vertical, style == .row ? verticalPadding : 0)
         .frame(minHeight: AppToken.minimumTapSize)
         .contentShape(.rect)
+    }
+
+    private var subtitleText: Text {
+        switch (subtitle, subtitleAlert) {
+        case let (subtitle?, alert?):
+            Text("\(subtitle) · \(Text(alert).foregroundStyle(Color(.danger)))")
+        case let (nil, alert?):
+            Text(alert).foregroundStyle(Color(.danger))
+        default:
+            Text(subtitle ?? "")
+        }
     }
 }

@@ -28,7 +28,7 @@ final class HistoryViewModel {
         let date: Date
         let title: String
         let subtitle: String
-        let isOver: Bool
+        let overText: String?       // « +70 kcal sur l'objectif », affiché en rouge
         let value: String
     }
 
@@ -207,15 +207,12 @@ final class HistoryViewModel {
             guard let date = Formatters.apiDay(totals.date), date <= today else { return nil }
             let gap = targetKcal.map { totals.kcalConsumed - $0 } ?? 0
             let isOver = totals.mealCount > 0 && gap > 0
-            let subtitle = isOver
-                ? "\(sessionsText(totals.activity.sessions)) · +\(Formatters.number(gap)) kcal sur l'objectif"
-                : activityText(totals.activity)
             return DayRow(
                 id: totals.date,
                 date: date,
                 title: Formatters.longDay(date),
-                subtitle: subtitle,
-                isOver: isOver,
+                subtitle: isOver ? sessionsText(totals.activity.sessions) : activityText(totals.activity),
+                overText: isOver ? "+\(Formatters.number(gap)) kcal sur l'objectif" : nil,
                 value: totals.mealCount > 0 ? Formatters.kcal(Double(totals.kcalConsumed)) : "Aucun repas"
             )
         }

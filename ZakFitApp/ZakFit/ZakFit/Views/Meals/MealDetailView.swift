@@ -59,7 +59,7 @@ struct MealDetailView: View {
                             }
                         }
                     }
-                    .cardStyle()
+                    .listCardStyle()
                 }
             }
             .padding(AppToken.screenPadding)

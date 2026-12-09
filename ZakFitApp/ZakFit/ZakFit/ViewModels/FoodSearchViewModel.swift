@@ -34,6 +34,18 @@ final class FoodSearchViewModel {
         }
     }
 
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var createTitle: String {
+        trimmedQuery.isEmpty ? "Créer un aliment personnalisé" : "Créer « \(trimmedQuery) »"
+    }
+
+    var emptyText: String {
+        trimmedQuery.isEmpty
+            ? "Aucun aliment pour l'instant."
+            : "Aucun aliment ne correspond à « \(trimmedQuery) ». Tu peux le créer juste au-dessus."
+    }
+
     func subtitle(for food: Food) -> String {
         food.isCustom ? "Mon aliment · pour 100 g" : "pour 100 g"
     }

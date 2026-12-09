@@ -48,7 +48,7 @@ struct ProfileView: View {
                         .background(Color(.ink), in: .rect(cornerRadius: AppToken.iconTileCornerRadius, style: .continuous))
                     ListRow(title: "\(user.firstName) \(user.lastName)", subtitle: user.email)
                 }
-                .cardStyle()
+                .listCardStyle()
             }
             .buttonStyle(.plain)
 
@@ -74,7 +74,7 @@ struct ProfileView: View {
                     ListRow(title: "Préférences alimentaires", value: viewModel.preferencesText(for: user),
                             showsChevron: false)
                 }
-                .cardStyle()
+                .listCardStyle()
             }
 
             TitledSection(title: "Réglages") {
@@ -92,7 +92,7 @@ struct ProfileView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .cardStyle()
+                .listCardStyle()
             }
 
             Button("Se déconnecter") {

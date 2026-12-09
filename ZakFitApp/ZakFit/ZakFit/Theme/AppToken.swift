@@ -15,6 +15,9 @@ enum AppToken {
     static let cardPadding = Primitive.spacing4
     static let cardContentSpacing = Primitive.spacing3
     static let cardCornerRadius = Primitive.radiusLg
+    static let listCardVerticalPadding = Primitive.spacing1
+    static let listRowVerticalPadding = Primitive.spacing3
+    static let messageSpacing = Primitive.spacing2
 
     static let buttonHeight: CGFloat = 52
     static let buttonHorizontalPadding = Primitive.spacing5

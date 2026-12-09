@@ -60,8 +60,13 @@ struct DashboardView: View {
 
     @ViewBuilder
     private var content: some View {
-        ForEach(viewModel.messages, id: \.self) { message in
-            MessageBanner(kind: message.kind.bannerKind, text: message.text)
+        if !viewModel.messages.isEmpty {
+            // Les messages se suivent de près : ils forment un seul bloc au-dessus de la carte.
+            VStack(spacing: AppToken.messageSpacing) {
+                ForEach(viewModel.messages, id: \.self) { message in
+                    MessageBanner(kind: message.kind.bannerKind, text: message.text)
+                }
+            }
         }
 
         CalorieRingCard(
@@ -100,7 +105,7 @@ struct DashboardView: View {
                 }
             }
             .buttonStyle(.plain)
-            .cardStyle()
+            .listCardStyle()
         }
 
         TitledSection(title: "Cette semaine") {
@@ -118,7 +123,7 @@ struct DashboardView: View {
                 GoalsView()
             } label: {
                 VStack(alignment: .leading, spacing: AppToken.cardContentSpacing) {
-                    ListRow(title: viewModel.sessionsTitle, subtitle: viewModel.sessionsSubtitle)
+                    ListRow(title: viewModel.sessionsTitle, subtitle: viewModel.sessionsSubtitle, verticalPadding: 0)
                     if let progress = viewModel.sessionsProgress {
                         ProgressBar(progress: progress, status: progress >= 1 ? .reached : .inProgress)
                     }

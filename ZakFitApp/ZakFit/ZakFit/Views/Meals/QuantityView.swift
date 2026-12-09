@@ -61,7 +61,7 @@ struct QuantityView: View {
                             }
                         }
                     }
-                    .cardStyle()
+                    .listCardStyle()
                 }
 
                 if isInMeal {
