@@ -29,7 +29,13 @@ struct FoodController: RouteCollection {
             .visible(to: userID)
         
         if !search.isEmpty {
-            query.filter(\.$name ~~ search)
+            // « oeuf » doit trouver « Œuf » (et l'inverse) : on cherche aussi chaque orthographe.
+            let variants = Self.ligatureVariants(of: search)
+            query.group(.or) { group in
+                for variant in variants {
+                    group.filter(\.$name ~~ variant)
+                }
+            }
         }
         
         let foods = try await query
@@ -52,5 +58,19 @@ struct FoodController: RouteCollection {
         try await food.save(on: req.db)
         
         return try await food.toDTO().encodeResponse(status: .created, for: req)
+    }
+
+    /// Orthographes d'une recherche avec et sans ligatures : « oeuf » → « oeuf », « œuf ».
+    /// La collation `utf8mb4_unicode_ci` ignore déjà la casse et les accents, mais pas « œ » = « oe » dans un LIKE.
+    static func ligatureVariants(of text: String) -> [String] {
+        let ligatures = [("oe", "œ"), ("ae", "æ")]
+        var variants: Set<String> = [text]
+        for (letters, ligature) in ligatures {
+            for variant in variants {
+                variants.insert(variant.replacingOccurrences(of: letters, with: ligature, options: .caseInsensitive))
+                variants.insert(variant.replacingOccurrences(of: ligature, with: letters, options: .caseInsensitive))
+            }
+        }
+        return variants.sorted()
     }
 }

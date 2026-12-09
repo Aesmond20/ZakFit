@@ -146,7 +146,7 @@ paths:
     get:
       tags: [Aliments]
       summary: Rechercher des aliments
-      description: Aliments de base + aliments personnalisés de l'utilisateur (jamais ceux des autres), triés par nom, 50 au maximum. Recherche insensible à la casse et aux accents.
+      description: Aliments de base + aliments personnalisés de l'utilisateur (jamais ceux des autres), triés par nom, 50 au maximum. Recherche insensible à la casse, aux accents et aux ligatures (« oeuf » trouve « Œuf »).
       parameters:
         - name: search
           in: query

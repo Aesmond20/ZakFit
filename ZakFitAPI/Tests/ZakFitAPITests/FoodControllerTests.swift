@@ -6,6 +6,7 @@
 //
 
 @testable import ZakFitAPI
+import Foundation
 import Testing
 import Fluent
 import VaporTesting
@@ -59,6 +60,28 @@ struct FoodControllerTests {
                 #expect(foods.first?.isCustom == true)
             })
         }
+    }
+
+    @Test("200 : « oeuf » trouve « Œuf » (ligature écrite ou non)", arguments: ["oeuf", "œuf", "OEUF"])
+    func searchMatchesLigatures(search: String) async throws {
+        try await withTestApp { app in
+            let token = try await loginToken(email: "hugo.bernard@email.fr", app: app)
+
+            try await app.testing().test(.GET, "foods?search=\(search)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "", beforeRequest: { req in
+                req.headers.bearerAuthorization = BearerAuthorization(token: token)
+            }, afterResponse: { res async throws in
+                #expect(res.status == .ok)
+                let foods = try res.content.decode([FoodDTO].self)
+                #expect(foods.map(\.name).contains("Œuf"))
+            })
+        }
+    }
+
+    @Test("Les variantes d'une recherche couvrent « oe » et « œ »")
+    func ligatureVariants() {
+        #expect(FoodController.ligatureVariants(of: "oeuf") == ["oeuf", "œuf"])
+        #expect(FoodController.ligatureVariants(of: "Œuf").contains("oeuf"))
+        #expect(FoodController.ligatureVariants(of: "riz") == ["riz"])
     }
 
     @Test("200 : les aliments perso des autres utilisateurs ne sont pas visibles")
