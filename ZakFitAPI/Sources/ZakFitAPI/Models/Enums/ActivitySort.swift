@@ -11,7 +11,6 @@ enum ActivitySort: String, Codable {
     case type
     case duration
     
-    /// Sens par défaut : les plus récentes et les plus longues d'abord, les types de A à Z
     var defaultDirection: SortDirection {
         self == .type
         ? .asc

@@ -45,7 +45,6 @@ final class Meal: Model, @unchecked Sendable {
 
 // MARK: - Calculs et conversion
 extension Meal {
-    /// Totaux exacts du repas
     var nutrition: NutritionDTO {
         mealFoods.reduce(.zero) { $0 + $1.nutrition }
     }

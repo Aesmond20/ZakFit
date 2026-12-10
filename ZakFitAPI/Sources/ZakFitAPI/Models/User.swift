@@ -8,7 +8,6 @@
 import Fluent
 import Vapor
 
-/// Utilisateur de ZakFit (table users).
 /// La table est créée par le script SQL : aucune migration Fluent.
 final class User: Model, @unchecked Sendable {
     static let schema = "users"
@@ -78,7 +77,7 @@ final class User: Model, @unchecked Sendable {
     }
 }
 
-// MARK: - Conversion en DTO
+// MARK: - Conversion
 extension User {
     func toDTO() throws -> UserDTO {
         UserDTO(

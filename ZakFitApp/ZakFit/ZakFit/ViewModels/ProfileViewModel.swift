@@ -10,7 +10,7 @@ import SwiftUI
 @Observable
 final class ProfileViewModel {
     struct Stat: Identifiable {
-        let id: String      // libellé (« taille »…)
+        let id: String      
         let value: String
     }
 

@@ -7,8 +7,6 @@
 
 import SwiftUI
 
-/// Action placée en bas d'une carte, sous un filet : icône orange, libellé et flèche ›.
-/// À mettre dans un `NavigationLink` ou un `Button` (style `.plain`).
 struct CardActionRow: View {
     let title: String
     let systemImage: String

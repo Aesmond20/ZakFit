@@ -63,7 +63,7 @@ struct SummaryController: RouteCollection {
         )
     }
 
-    /// GET /summary/week?date=2026-11-23 : les 7 jours qui finissent à cette date
+    /// GET /summary/week?date=2026-11-23
     @Sendable
     func week(req: Request) async throws -> WeekSummaryDTO {
         let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)

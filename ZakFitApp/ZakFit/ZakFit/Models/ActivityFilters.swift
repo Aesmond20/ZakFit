@@ -13,8 +13,8 @@ struct ActivityFilters: Hashable {
     static let minDurationStep = 5
 
     var typeID: UUID?
-    var minDuration = 0                 // 0 = pas de durée minimale
-    var period: ActivityPeriod?         // nil = toutes les dates
+    var minDuration = 0
+    var period: ActivityPeriod?        
     var from = Calendar.current.date(byAdding: .day, value: -30, to: Calendar.current.startOfDay(for: .now)) ?? .now
     var to = Calendar.current.startOfDay(for: .now)
     var sort: ActivitySort = .date

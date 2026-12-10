@@ -61,7 +61,6 @@ final class CalorieGoalViewModel {
     }
 
     // MARK: - Macros qui suivent l'objectif calorique
-    /// Objectif calorique affiché : calculé (automatique) ou saisi (manuel)
     var targetCalories: Int? {
         if mode == .manual {
             return Validator.integer(from: manualCaloriesText)
@@ -69,7 +68,6 @@ final class CalorieGoalViewModel {
         return automaticCalories
     }
 
-    /// L'objectif calorique a changé : les macros gardent leur répartition (ex. 20 / 50 / 30 %).
     func caloriesChanged() {
         guard let newCalories = targetCalories, Validator.dailyCaloriesRange.contains(newCalories) else {
             return

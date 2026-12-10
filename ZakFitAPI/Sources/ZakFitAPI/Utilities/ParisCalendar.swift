@@ -8,7 +8,6 @@
 import Foundation
 import Vapor
 
-/// Les dates sont enregistrées en UTC
 enum ParisCalendar {
     static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -16,7 +15,6 @@ enum ParisCalendar {
         return calendar
     }
     
-    /// Lit et écrit les dates au format "2026-11-27", en heure de Paris
     private static func dayFormatter() -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = calendar

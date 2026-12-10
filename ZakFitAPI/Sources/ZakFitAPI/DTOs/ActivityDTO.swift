@@ -7,7 +7,7 @@
 
 import Vapor
 
-/// Séance renvoyée par l'API, avec son type et sa catégorie
+/// Séance renvoyée par l'API
 struct ActivityDTO: Content {
     let id: UUID
     let type: ActivityTypeDTO

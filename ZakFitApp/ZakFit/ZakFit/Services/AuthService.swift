@@ -15,7 +15,7 @@ struct AuthService {
         KeychainStore.readToken() != nil
     }
 
-    /// POST /auth/login : enregistre le token et renvoie l'utilisateur.
+    /// POST /auth/login 
     func login(email: String, password: String) async throws -> User {
         let body = LoginRequest(email: Self.normalized(email), password: password)
         let response: AuthResponse = try await client.post("auth/login", body: body)
@@ -23,7 +23,7 @@ struct AuthService {
         return response.user
     }
 
-    /// POST /auth/register : crée le compte, enregistre le token et renvoie l'utilisateur.
+    /// POST /auth/register
     func register(
         firstName: String,
         lastName: String,
@@ -43,7 +43,7 @@ struct AuthService {
         return response.user
     }
 
-    /// GET /users/me : l'utilisateur du token enregistré.
+    /// GET /users/me
     func currentUser() async throws -> User {
         try await client.get("users/me")
     }

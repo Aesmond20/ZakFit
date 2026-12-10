@@ -42,7 +42,7 @@ struct MealController: RouteCollection {
         return DayMealsDTO(date: day, meals: try meals.map { try $0.toDTO() }, totals: totals.rounded())
     }
     
-    /// GET /meals/:mealID : détail d'un repas de l'utilisateur
+    /// GET /meals/:mealID
     @Sendable
     func find(req: Request) async throws -> MealDTO {
         let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)
@@ -62,7 +62,6 @@ struct MealController: RouteCollection {
         let userID = try user.requireID()
         try await checkFoods(dto.foods, userID: userID, on: req.db)
         
-        // Le repas et ses lignes sont enregistrés ensemble, ou pas du tout
         let meal = Meal(type: dto.type, eatenAt: dto.eatenAt, userID: userID)
         try await req.db.transaction { db in
             try await meal.save(on: db)
@@ -89,12 +88,10 @@ struct MealController: RouteCollection {
         let meal = try await loadMeal(id: mealID(from: req), userID: userID, on: req.db)
         try await checkFoods(dto.foods, userID: userID, on: req.db)
         
-        // Pas « let mealID » ici : le nom masquerait la fonction mealID(from:) dans toute la fonction
         let id = try meal.requireID()
         meal.type = dto.type
         meal.eatenAt = dto.eatenAt
         
-        // Repas et lignes remplacés ensemble, ou pas du tout
         try await req.db.transaction { db in
             try await meal.save(on: db)
             try await MealFood.query(on: db)
@@ -110,7 +107,7 @@ struct MealController: RouteCollection {
         return try updated.toDTO()
     }
     
-    /// DELETE /meals/:mealID : supprime le repas (ses lignes partent avec, ON DELETE CASCADE)
+    /// DELETE /meals/:mealID 
     @Sendable
     func delete(req: Request) async throws -> HTTPStatus {
         let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)

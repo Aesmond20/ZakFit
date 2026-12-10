@@ -18,7 +18,6 @@ final class Activity: Model, @unchecked Sendable {
     @Field(key: "duration_min")
     var durationMin: Int
     
-    /// Les totaux ignorent les séances sans calories
     @OptionalField(key: "calories_burned")
     var caloriesBurned: Int?
     

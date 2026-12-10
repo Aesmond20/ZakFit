@@ -58,7 +58,7 @@ final class Food: Model, @unchecked Sendable {
     }
 }
 
-// MARK: - Conversion en DTO
+// MARK: - Conversion
 extension Food {
     func toDTO() throws -> FoodDTO {
         FoodDTO(
@@ -76,7 +76,6 @@ extension Food {
 
 // MARK: - Aliments visibles par un utilisateur
 extension Food {
-    /// Aliments de base (sans propriétaire) + aliments perso de l'utilisateur, jamais ceux des autres
     static func queryVisible(to userID: UUID, on database: any Database) -> QueryBuilder<Food> {
         Food.query(on: database)
             .group(.or) { group in

@@ -7,7 +7,7 @@
 
 import Vapor
 
-/// Type d'activité renvoyé par l'API, avec sa catégorie
+/// Type d'activité renvoyé par l'API
 struct ActivityTypeDTO: Content {
     let id: UUID
     let name: String

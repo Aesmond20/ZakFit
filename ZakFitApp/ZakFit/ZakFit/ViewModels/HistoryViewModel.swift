@@ -28,7 +28,7 @@ final class HistoryViewModel {
         let date: Date
         let title: String
         let subtitle: String
-        let overText: String?       // « +70 kcal sur l'objectif », affiché en rouge
+        let overText: String?      
         let value: String
     }
 

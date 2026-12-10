@@ -46,8 +46,7 @@ struct AuthController: RouteCollection {
         try LoginDTO.validate(content: req)
         let dto = try req.content.decode(LoginDTO.self)
         
-        // Même message pour un email inconnu et un mauvais mot de passe :
-        // on ne révèle pas quels emails ont un compte.
+        // Même message pour un email inconnu et un mauvais mot de passe : on ne révèle pas quels emails ont un compte.
         guard let user = try await User.query(on: req.db)
             .filter(\.$email == dto.email.lowercased())
             .with(\.$dietaryPreferences)

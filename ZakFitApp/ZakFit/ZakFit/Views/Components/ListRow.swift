@@ -27,12 +27,10 @@ struct ListRow: View {
     var systemImage: String? = nil
     let title: String
     var subtitle: String? = nil
-    /// Fin du sous-titre mise en rouge (ex. « +70 kcal sur l'objectif »)
     var subtitleAlert: String? = nil
     var value: String? = nil
     var showsChevron = true
     var style: Style = .row
-    /// Espace au-dessus et au-dessous du texte, pour une ligne dans une `listCardStyle()`
     var verticalPadding = AppToken.listRowVerticalPadding
 
     var body: some View {

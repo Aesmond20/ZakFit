@@ -40,7 +40,6 @@ final class MealFood: Model, @unchecked Sendable {
 
 // MARK: - Calculs
 extension MealFood {
-    /// Valeurs nutritionnelles exactes de la ligne.
     var grams: Double {
         switch quantityUnit {
         case .gram: quantity

@@ -7,7 +7,7 @@
 
 import Vapor
 
-/// Repas renvoyé par l'API, avec ses aliments et ses totaux
+/// Repas renvoyé par l'API
 struct MealDTO: Content {
     let id: UUID
     let type: MealType

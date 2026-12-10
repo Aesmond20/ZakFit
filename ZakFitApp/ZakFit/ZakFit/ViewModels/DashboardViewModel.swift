@@ -9,7 +9,7 @@ import SwiftUI
 
 @Observable
 final class DashboardViewModel {
-    /// Une barre du graphique des 7 jours.
+    /// Barre du graphique des 7 jours.
     struct DayBar: Identifiable {
         enum Style { case inTarget, over, today }
 
@@ -26,7 +26,6 @@ final class DashboardViewModel {
 
     private let service = SummaryService()
 
-    /// Charge les deux bilans en parallèle.
     func load() async {
         if day == nil { isLoading = true }
         errorMessage = nil
@@ -87,7 +86,6 @@ final class DashboardViewModel {
     // MARK: - Cette semaine
     var weekTargetKcal: Int? { week?.target?.dailyCalories }
 
-    /// Moyenne des jours où au moins un repas a été saisi.
     var averageKcal: Int {
         let days = week?.days.filter { $0.mealCount > 0 } ?? []
         guard !days.isEmpty else { return 0 }

@@ -5,7 +5,6 @@
 //  Created by Aesmond on 07/12/2026.
 //
 
-
 import SwiftUI
 
 enum MealType: String, Codable, CaseIterable, Identifiable {

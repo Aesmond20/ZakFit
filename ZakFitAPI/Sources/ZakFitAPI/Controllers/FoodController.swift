@@ -28,7 +28,6 @@ struct FoodController: RouteCollection {
         let query = Food.queryVisible(to: userID, on: req.db)
         
         if !search.isEmpty {
-            // « oeuf » doit trouver « Œuf » (et l'inverse) : on cherche aussi chaque orthographe.
             let variants = Self.ligatureVariants(of: search)
             query.group(.or) { group in
                 for variant in variants {
@@ -60,7 +59,6 @@ struct FoodController: RouteCollection {
     }
 
     /// Orthographes d'une recherche avec et sans ligatures : « oeuf » → « oeuf », « œuf ».
-    /// La collation `utf8mb4_unicode_ci` ignore déjà la casse et les accents, mais pas « œ » = « oe » dans un LIKE.
     static func ligatureVariants(of text: String) -> [String] {
         let ligatures = [("oe", "œ"), ("ae", "æ")]
         var variants: Set<String> = [text]

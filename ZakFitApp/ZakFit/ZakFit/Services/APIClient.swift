@@ -96,7 +96,6 @@ final class APIClient {
         }
         guard (200..<300).contains(http.statusCode) else {
             let reason = (try? decoder.decode(APIErrorResponse.self, from: data))?.reason ?? ""
-            // Un 401 alors qu'on a envoyé un token = session expirée : on prévient la session.
             if http.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != nil {
                 onUnauthorized?()
             }

@@ -20,7 +20,6 @@ struct FoodSearchView: View {
             VStack(alignment: .leading, spacing: AppToken.sectionSpacing) {
                 searchField
 
-                // Créer son aliment reste visible tout en haut, sans avoir à descendre la liste.
                 Button {
                     isCreatingFood = true
                 } label: {

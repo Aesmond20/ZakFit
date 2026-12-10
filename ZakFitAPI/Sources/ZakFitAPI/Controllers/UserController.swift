@@ -19,7 +19,7 @@ struct UserController: RouteCollection {
         }
     }
     
-    /// GET /users/me : profil complet de l'utilisateur connecté, avec ses préférences
+    /// GET /users/me
     @Sendable
     func me(req: Request) async throws -> UserDTO {
         let user = try await req.auth.require(UserPayload.self).findUser(on: req.db)
@@ -28,7 +28,7 @@ struct UserController: RouteCollection {
         return try user.toDTO()
     }
     
-    /// PUT /users/me : remplace le profil de l'utilisateur connecté
+    /// PUT /users/me
     @Sendable
     func update(req: Request) async throws -> UserDTO {
         try UpdateUserDTO.validate(content: req)

@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Aperçu de tous les composants de `Views/Components/`, à comparer avec la bibliothèque v2 de la maquette.
 struct ComponentsGallery: View {
     @State private var email = ""
     @State private var password = "court"

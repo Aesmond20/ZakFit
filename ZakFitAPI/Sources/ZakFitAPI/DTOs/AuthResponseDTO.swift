@@ -7,7 +7,6 @@
 
 import Vapor
 
-/// Réponse de l'inscription et de la connexion.
 struct AuthResponseDTO: Content {
     let token: String
     let user: UserDTO
